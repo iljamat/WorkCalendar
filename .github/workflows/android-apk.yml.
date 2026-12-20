@@ -1,0 +1,363 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Create Android project files
+        shell: bash
+        run: |
+          mkdir -p app/src/main/java/com/iljamat/workcalendar
+          cat > app/build.gradle.kts <<'GRADLE'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+              id("org.jetbrains.kotlin.plugin.compose")
+          }
+
+          android {
+              namespace = "com.iljamat.workcalendar"
+              compileSdk = 35
+
+              defaultConfig {
+                  applicationId = "com.iljamat.workcalendar"
+                  minSdk = 26
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+
+              buildFeatures { compose = true }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+          }
+
+          dependencies {
+              val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
+              implementation(composeBom)
+              androidTestImplementation(composeBom)
+              implementation("androidx.activity:activity-compose:1.10.0")
+              implementation("androidx.compose.ui:ui")
+              implementation("androidx.compose.ui:ui-tooling-preview")
+              implementation("androidx.compose.material3:material3")
+              implementation("androidx.compose.material:material-icons-extended")
+              implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+              implementation("androidx.datastore:datastore-preferences:1.1.1")
+              implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+              debugImplementation("androidx.compose.ui:ui-tooling")
+          }
+          GRADLE
+
+          cat > app/src/main/AndroidManifest.xml <<'MANIFEST'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:allowBackup="true"
+                  android:label="WorkCalendar"
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar"
+                  android:supportsRtl="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          MANIFEST
+
+          cat > app/src/main/java/com/iljamat/workcalendar/MainActivity.kt <<'KOTLIN'
+          package com.iljamat.workcalendar
+
+          import android.os.Bundle
+          import androidx.activity.ComponentActivity
+          import androidx.activity.compose.setContent
+          import androidx.compose.foundation.clickable
+          import androidx.compose.foundation.layout.*
+          import androidx.compose.foundation.lazy.grid.GridCells
+          import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+          import androidx.compose.foundation.lazy.grid.items
+          import androidx.compose.foundation.shape.RoundedCornerShape
+          import androidx.compose.material.icons.Icons
+          import androidx.compose.material.icons.filled.Add
+          import androidx.compose.material.icons.filled.ArrowBack
+          import androidx.compose.material.icons.filled.ArrowForward
+          import androidx.compose.material.icons.filled.Delete
+          import androidx.compose.material.icons.filled.Edit
+          import androidx.compose.material3.*
+          import androidx.compose.runtime.*
+          import androidx.compose.ui.Alignment
+          import androidx.compose.ui.Modifier
+          import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.unit.dp
+          import androidx.datastore.preferences.core.edit
+          import androidx.datastore.preferences.core.stringPreferencesKey
+          import androidx.datastore.preferences.preferencesDataStore
+          import kotlinx.coroutines.flow.first
+          import kotlinx.coroutines.launch
+          import org.json.JSONArray
+          import org.json.JSONObject
+          import java.time.LocalDate
+          import java.time.YearMonth
+          import java.time.format.DateTimeFormatter
+          import java.util.Locale
+
+          private val ComponentActivity.store by preferencesDataStore(name = "work_calendar")
+          private data class Shift(
+              val date: String, val start: String, val end: String,
+              val breakMinutes: Int, val rate: Double, val multiplier: Double
+          ) {
+              fun paidMinutes(): Int {
+                  val s = start.split(":").map { it.toIntOrNull() ?: 0 }
+                  val e = end.split(":").map { it.toIntOrNull() ?: 0 }
+                  var minutes = (e[0] * 60 + e[1]) - (s[0] * 60 + s[1])
+                  if (minutes < 0) minutes += 24 * 60
+                  return (minutes - breakMinutes).coerceAtLeast(0)
+              }
+              fun earnings() = paidMinutes() / 60.0 * rate * multiplier
+          }
+
+          class MainActivity : ComponentActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContent { WorkCalendarApp(this) }
+              }
+          }
+
+          @OptIn(ExperimentalMaterial3Api::class)
+          @Composable
+          private fun WorkCalendarApp(activity: MainActivity) {
+              val scope = rememberCoroutineScope()
+              val key = stringPreferencesKey("shifts")
+              var shifts by remember { mutableStateOf(listOf<Shift>()) }
+              var dark by remember { mutableStateOf(false) }
+              var month by remember { mutableStateOf(YearMonth.now()) }
+              var selected by remember { mutableStateOf<LocalDate?>(null) }
+              var showEditor by remember { mutableStateOf(false) }
+              var editing by remember { mutableStateOf<Shift?>(null) }
+
+              LaunchedEffect(Unit) {
+                  val raw = activity.store.data.first()[key] ?: "[]"
+                  shifts = runCatching {
+                      val arr = JSONArray(raw)
+                      (0 until arr.length()).map { i ->
+                          val o = arr.getJSONObject(i)
+                          Shift(o.getString("date"), o.getString("start"), o.getString("end"),
+                              o.optInt("break", 30), o.optDouble("rate", 12.0), o.optDouble("mult", 1.0))
+                      }
+                  }.getOrDefault(emptyList())
+              }
+              fun save(list: List<Shift>) {
+                  shifts = list
+                  scope.launch {
+                      val arr = JSONArray()
+                      list.forEach { s ->
+                          arr.put(JSONObject().put("date", s.date).put("start", s.start)
+                              .put("end", s.end).put("break", s.breakMinutes)
+                              .put("rate", s.rate).put("mult", s.multiplier))
+                      }
+                      activity.store.edit { it[key] = arr.toString() }
+                  }
+              }
+
+              MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+                  Scaffold(
+                      topBar = {
+                          TopAppBar(
+                              title = { Text("WorkCalendar", fontWeight = FontWeight.Bold) },
+                              actions = {
+                                  TextButton(onClick = { dark = !dark }) {
+                                      Text(if (dark) "☀" else "☾")
+                                  }
+                              }
+                          )
+                      },
+                      floatingActionButton = {
+                          FloatingActionButton(onClick = {
+                              selected = LocalDate.now()
+                              editing = null
+                              showEditor = true
+                          }) { Icon(Icons.Default.Add, contentDescription = "Add shift") }
+                      }
+                  ) { padding ->
+                      Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+                          Row(verticalAlignment = Alignment.CenterVertically,
+                              horizontalArrangement = Arrangement.SpaceBetween,
+                              modifier = Modifier.fillMaxWidth()) {
+                              IconButton(onClick = { month = month.minusMonths(1) }) {
+                                  Icon(Icons.Default.ArrowBack, contentDescription = "Previous month")
+                              }
+                              Text(month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault()))
+                                  .replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleLarge,
+                                  fontWeight = FontWeight.Bold)
+                              IconButton(onClick = { month = month.plusMonths(1) }) {
+                                  Icon(Icons.Default.ArrowForward, contentDescription = "Next month")
+                              }
+                          }
+                          Spacer(Modifier.height(12.dp))
+                          Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+                              listOf("Пн","Вт","Ср","Чт","Пт","Сб","Вс").forEach {
+                                  Text(it, fontWeight = FontWeight.SemiBold)
+                              }
+                          }
+                          val firstOffset = month.atDay(1).dayOfWeek.value - 1
+                          val cells: List<LocalDate?> = List(firstOffset) { null } +
+                              (1..month.lengthOfMonth()).map { month.atDay(it) }
+                          LazyVerticalGrid(columns = GridCells.Fixed(7), modifier = Modifier.weight(1f),
+                              contentPadding = PaddingValues(vertical = 8.dp)) {
+                              items(cells) { date ->
+                                  Box(Modifier.aspectRatio(0.9f).padding(3.dp).then(
+                                      if (date != null) Modifier.clickable {
+                                          selected = date
+                                          editing = shifts.find { it.date == date.toString() }
+                                          showEditor = true
+                                      } else Modifier
+                                  ), contentAlignment = Alignment.Center) {
+                                      if (date != null) {
+                                          val hasShift = shifts.any { it.date == date.toString() }
+                                          Surface(
+                                              color = when {
+                                                  hasShift -> MaterialTheme.colorScheme.primaryContainer
+                                                  date == LocalDate.now() -> MaterialTheme.colorScheme.secondaryContainer
+                                                  else -> MaterialTheme.colorScheme.surface
+                                              },
+                                              shape = RoundedCornerShape(12.dp)
+                                          ) {
+                                              Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                                  Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                      Text(date.dayOfMonth.toString())
+                                                      if (hasShift) Text("●", color = MaterialTheme.colorScheme.primary)
+                                                  }
+                                              }
+                                          }
+                                      }
+                                  }
+                              }
+                          }
+                          val monthShifts = shifts.filter { runCatching { YearMonth.from(LocalDate.parse(it.date)) == month }.getOrDefault(false) }
+                          val minutes = monthShifts.sumOf { it.paidMinutes() }
+                          val money = monthShifts.sumOf { it.earnings() }
+                          Card(Modifier.fillMaxWidth()) {
+                              Column(Modifier.padding(16.dp)) {
+                                  Text("Итого за месяц", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                  Spacer(Modifier.height(6.dp))
+                                  Text("Рабочих смен: ${monthShifts.size}")
+                                  Text("Часы: ${minutes / 60} ч ${minutes % 60} мин")
+                                  Text("Заработок: €${"%.2f".format(Locale.US, money)}")
+                              }
+                          }
+                          Spacer(Modifier.height(8.dp))
+                          Text("Нажми на дату, чтобы добавить или изменить смену.", style = MaterialTheme.typography.bodySmall)
+                      }
+                  }
+
+                  if (showEditor && selected != null) {
+                      ShiftDialog(
+                          date = selected!!, initial = editing,
+                          onDismiss = { showEditor = false },
+                          onSave = { shift ->
+                              val updated = shifts.filterNot { it.date == shift.date } + shift
+                              save(updated)
+                              showEditor = false
+                          },
+                          onDelete = {
+                              editing?.let { save(shifts.filterNot { s -> s.date == it.date }) }
+                              showEditor = false
+                          }
+                      )
+                  }
+              }
+          }
+
+          @Composable
+          private fun ShiftDialog(
+              date: LocalDate, initial: Shift?, onDismiss: () -> Unit,
+              onSave: (Shift) -> Unit, onDelete: () -> Unit
+          ) {
+              var start by remember { mutableStateOf(initial?.start ?: "08:00") }
+              var end by remember { mutableStateOf(initial?.end ?: "17:00") }
+              var pause by remember { mutableStateOf((initial?.breakMinutes ?: 30).toString()) }
+              var rate by remember { mutableStateOf((initial?.rate ?: 12.0).toString()) }
+              var mult by remember { mutableStateOf(initial?.multiplier ?: 1.0) }
+              var night by remember { mutableStateOf(false) }
+              val validTime = Regex("^([01]?[0-9]|2[0-3]):[0-5][0-9]$")
+              AlertDialog(
+                  onDismissRequest = onDismiss,
+                  title = { Text(if (initial == null) "Новая смена" else "Изменить смену") },
+                  text = {
+                      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                          Text(date.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")))
+                          OutlinedTextField(start, { start = it }, label = { Text("Начало (ЧЧ:ММ)") }, singleLine = true)
+                          OutlinedTextField(end, { end = it }, label = { Text("Окончание (ЧЧ:ММ)") }, singleLine = true)
+                          OutlinedTextField(pause, { pause = it.filter(Char::isDigit).take(3) },
+                              label = { Text("Перерыв, минут") }, singleLine = true)
+                          OutlinedTextField(rate, { rate = it.replace(',', '.') },
+                              label = { Text("Ставка, €/час") }, singleLine = true)
+                          Text("Оплата")
+                          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                              listOf(1.0, 1.5, 2.0).forEach { value ->
+                                  FilterChip(selected = mult == value, onClick = { mult = value },
+                                      label = { Text("x${value}") })
+                              }
+                          }
+                          Text("Если окончание раньше начала, смена считается ночной и продолжается на следующий день.",
+                              style = MaterialTheme.typography.bodySmall)
+                      }
+                  },
+                  confirmButton = {
+                      TextButton(onClick = {
+                          val r = rate.toDoubleOrNull()
+                          if (validTime.matches(start) && validTime.matches(end) &&
+                              r != null && r >= 0 && pause.toIntOrNull() != null) {
+                              onSave(Shift(date.toString(), start, end, pause.toInt(), r, mult))
+                          }
+                      }) { Text("Сохранить") }
+                  },
+                  dismissButton = {
+                      Row {
+                          if (initial != null) TextButton(onClick = onDelete) { Icon(Icons.Default.Delete, null); Text("Удалить") }
+                          TextButton(onClick = onDismiss) { Text("Отмена") }
+                      }
+                  }
+              )
+          }
+          KOTLIN
+
+      - name: Download Gradle
+        run: |
+          curl -L --fail -o gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
+          unzip -q gradle.zip
+
+      - name: Build debug APK
+        run: ./gradle-8.9/bin/gradle --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WorkCalendar-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
