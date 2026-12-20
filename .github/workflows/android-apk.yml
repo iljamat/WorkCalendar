@@ -112,6 +112,12 @@ jobs:
           import androidx.compose.ui.Alignment
           import androidx.compose.ui.Modifier
           import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.text.input.KeyboardType
+          import androidx.compose.foundation.text.KeyboardOptions
+          import androidx.compose.material3.Tab
+          import androidx.compose.material3.TabRow
+          import androidx.datastore.preferences.core.doublePreferencesKey
+          import java.time.LocalTime
           import androidx.compose.ui.unit.dp
           import androidx.datastore.preferences.core.edit
           import androidx.datastore.preferences.core.stringPreferencesKey
@@ -152,15 +158,21 @@ jobs:
           private fun WorkCalendarApp(activity: MainActivity) {
               val scope = rememberCoroutineScope()
               val key = stringPreferencesKey("shifts")
+              val rateKey = doublePreferencesKey("hourly_rate")
               var shifts by remember { mutableStateOf(listOf<Shift>()) }
+              var hourlyRate by remember { mutableDoubleStateOf(12.0) }
               var dark by remember { mutableStateOf(false) }
               var month by remember { mutableStateOf(YearMonth.now()) }
               var selected by remember { mutableStateOf<LocalDate?>(null) }
               var showEditor by remember { mutableStateOf(false) }
               var editing by remember { mutableStateOf<Shift?>(null) }
+              var tab by remember { mutableIntStateOf(0) }
+              var showRateEditor by remember { mutableStateOf(false) }
 
               LaunchedEffect(Unit) {
-                  val raw = activity.store.data.first()[key] ?: "[]"
+                  val prefs = activity.store.data.first()
+                  hourlyRate = prefs[rateKey] ?: 12.0
+                  val raw = prefs[key] ?: "[]"
                   shifts = runCatching {
                       val arr = JSONArray(raw)
                       (0 until arr.length()).map { i ->
@@ -182,6 +194,17 @@ jobs:
                       activity.store.edit { it[key] = arr.toString() }
                   }
               }
+              fun saveRate(value: Double, replaceRecent: Boolean) {
+                  hourlyRate = value
+                  val cutoff = LocalDate.now().minusDays(30)
+                  val updated = if (replaceRecent) shifts.map { s ->
+                      val date = runCatching { LocalDate.parse(s.date) }.getOrNull()
+                      if (date != null && !date.isBefore(cutoff) && !date.isAfter(LocalDate.now()))
+                          s.copy(rate = value) else s
+                  } else shifts
+                  save(updated)
+                  scope.launch { activity.store.edit { it[rateKey] = value } }
+              }
 
               MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
                   Scaffold(
@@ -196,87 +219,105 @@ jobs:
                           )
                       },
                       floatingActionButton = {
-                          FloatingActionButton(onClick = {
+                          if (tab == 0) FloatingActionButton(onClick = {
                               selected = LocalDate.now()
                               editing = null
                               showEditor = true
                           }) { Icon(Icons.Default.Add, contentDescription = "Add shift") }
                       }
                   ) { padding ->
-                      Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-                          Row(verticalAlignment = Alignment.CenterVertically,
-                              horizontalArrangement = Arrangement.SpaceBetween,
-                              modifier = Modifier.fillMaxWidth()) {
-                              IconButton(onClick = { month = month.minusMonths(1) }) {
-                                  Icon(Icons.Default.ArrowBack, contentDescription = "Previous month")
-                              }
-                              Text(month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault()))
-                                  .replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleLarge,
-                                  fontWeight = FontWeight.Bold)
-                              IconButton(onClick = { month = month.plusMonths(1) }) {
-                                  Icon(Icons.Default.ArrowForward, contentDescription = "Next month")
-                              }
+                      Column(Modifier.fillMaxSize().padding(padding)) {
+                          TabRow(selectedTabIndex = tab) {
+                              Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Календарь") })
+                              Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Ставка") })
                           }
-                          Spacer(Modifier.height(12.dp))
-                          Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-                              listOf("Пн","Вт","Ср","Чт","Пт","Сб","Вс").forEach {
-                                  Text(it, fontWeight = FontWeight.SemiBold)
-                              }
-                          }
-                          val firstOffset = month.atDay(1).dayOfWeek.value - 1
-                          val cells: List<LocalDate?> = List(firstOffset) { null } +
-                              (1..month.lengthOfMonth()).map { month.atDay(it) }
-                          LazyVerticalGrid(columns = GridCells.Fixed(7), modifier = Modifier.weight(1f),
-                              contentPadding = PaddingValues(vertical = 8.dp)) {
-                              items(cells) { date ->
-                                  Box(Modifier.aspectRatio(0.9f).padding(3.dp).then(
-                                      if (date != null) Modifier.clickable {
-                                          selected = date
-                                          editing = shifts.find { it.date == date.toString() }
-                                          showEditor = true
-                                      } else Modifier
-                                  ), contentAlignment = Alignment.Center) {
-                                      if (date != null) {
-                                          val hasShift = shifts.any { it.date == date.toString() }
-                                          Surface(
-                                              color = when {
-                                                  hasShift -> MaterialTheme.colorScheme.primaryContainer
-                                                  date == LocalDate.now() -> MaterialTheme.colorScheme.secondaryContainer
-                                                  else -> MaterialTheme.colorScheme.surface
-                                              },
-                                              shape = RoundedCornerShape(12.dp)
-                                          ) {
-                                              Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                                  Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                      Text(date.dayOfMonth.toString())
-                                                      if (hasShift) Text("●", color = MaterialTheme.colorScheme.primary)
+                          if (tab == 0) {
+                              Column(Modifier.fillMaxSize().padding(16.dp)) {
+                                  Row(verticalAlignment = Alignment.CenterVertically,
+                                      horizontalArrangement = Arrangement.SpaceBetween,
+                                      modifier = Modifier.fillMaxWidth()) {
+                                      IconButton(onClick = { month = month.minusMonths(1) }) {
+                                          Icon(Icons.Default.ArrowBack, contentDescription = "Previous month")
+                                      }
+                                      Text(month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault()))
+                                          .replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleLarge,
+                                          fontWeight = FontWeight.Bold)
+                                      IconButton(onClick = { month = month.plusMonths(1) }) {
+                                          Icon(Icons.Default.ArrowForward, contentDescription = "Next month")
+                                      }
+                                  }
+                                  Spacer(Modifier.height(12.dp))
+                                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+                                      listOf("Пн","Вт","Ср","Чт","Пт","Сб","Вс").forEach {
+                                          Text(it, fontWeight = FontWeight.SemiBold)
+                                      }
+                                  }
+                                  val firstOffset = month.atDay(1).dayOfWeek.value - 1
+                                  val cells: List<LocalDate?> = List(firstOffset) { null } +
+                                      (1..month.lengthOfMonth()).map { month.atDay(it) }
+                                  LazyVerticalGrid(columns = GridCells.Fixed(7), modifier = Modifier.weight(1f),
+                                      contentPadding = PaddingValues(vertical = 8.dp)) {
+                                      items(cells) { date ->
+                                          Box(Modifier.aspectRatio(0.9f).padding(3.dp).then(
+                                              if (date != null) Modifier.clickable {
+                                                  selected = date
+                                                  editing = shifts.find { it.date == date.toString() }
+                                                  showEditor = true
+                                              } else Modifier
+                                          ), contentAlignment = Alignment.Center) {
+                                              if (date != null) {
+                                                  val hasShift = shifts.any { it.date == date.toString() }
+                                                  Surface(
+                                                      color = when {
+                                                          hasShift -> MaterialTheme.colorScheme.primaryContainer
+                                                          date == LocalDate.now() -> MaterialTheme.colorScheme.secondaryContainer
+                                                          else -> MaterialTheme.colorScheme.surface
+                                                      },
+                                                      shape = RoundedCornerShape(12.dp)
+                                                  ) {
+                                                      Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                                          Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                              Text(date.dayOfMonth.toString())
+                                                              if (hasShift) Text("●", color = MaterialTheme.colorScheme.primary)
+                                                          }
+                                                      }
                                                   }
                                               }
                                           }
                                       }
                                   }
+                                  val monthShifts = shifts.filter { runCatching { YearMonth.from(LocalDate.parse(it.date)) == month }.getOrDefault(false) }
+                                  val minutes = monthShifts.sumOf { it.paidMinutes() }
+                                  val money = monthShifts.sumOf { it.earnings() }
+                                  Card(Modifier.fillMaxWidth()) {
+                                      Column(Modifier.padding(16.dp)) {
+                                          Text("Итого за месяц", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                          Spacer(Modifier.height(6.dp))
+                                          Text("Рабочих смен: ${monthShifts.size}")
+                                          Text("Часы: ${minutes / 60} ч ${minutes % 60} мин")
+                                          Text("Заработок: €${"%.2f".format(Locale.US, money)}")
+                                      }
+                                  }
+                                  Spacer(Modifier.height(8.dp))
+                                  Text("Нажми на дату, чтобы добавить или изменить смену.", style = MaterialTheme.typography.bodySmall)
+                              }
+                          } else {
+                              Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                  Text("Почасовая оплата", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                  Text("Текущая ставка", style = MaterialTheme.typography.bodyMedium)
+                                  Text("€${"%.2f".format(Locale.US, hourlyRate)} / час",
+                                      style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+                                  Text("Новая ставка будет использоваться для всех новых смен. Для уже сохранённых смен можно оставить прежнюю ставку или обновить её за последние 30 дней.",
+                                      style = MaterialTheme.typography.bodyMedium)
+                                  Button(onClick = { showRateEditor = true }) { Text("Изменить ставку") }
                               }
                           }
-                          val monthShifts = shifts.filter { runCatching { YearMonth.from(LocalDate.parse(it.date)) == month }.getOrDefault(false) }
-                          val minutes = monthShifts.sumOf { it.paidMinutes() }
-                          val money = monthShifts.sumOf { it.earnings() }
-                          Card(Modifier.fillMaxWidth()) {
-                              Column(Modifier.padding(16.dp)) {
-                                  Text("Итого за месяц", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                  Spacer(Modifier.height(6.dp))
-                                  Text("Рабочих смен: ${monthShifts.size}")
-                                  Text("Часы: ${minutes / 60} ч ${minutes % 60} мин")
-                                  Text("Заработок: €${"%.2f".format(Locale.US, money)}")
-                              }
-                          }
-                          Spacer(Modifier.height(8.dp))
-                          Text("Нажми на дату, чтобы добавить или изменить смену.", style = MaterialTheme.typography.bodySmall)
                       }
                   }
 
                   if (showEditor && selected != null) {
                       ShiftDialog(
-                          date = selected!!, initial = editing,
+                          date = selected!!, initial = editing, defaultRate = hourlyRate,
                           onDismiss = { showEditor = false },
                           onSave = { shift ->
                               val updated = shifts.filterNot { it.date == shift.date } + shift
@@ -289,29 +330,83 @@ jobs:
                           }
                       )
                   }
+                  if (showRateEditor) {
+                      RateDialog(
+                          currentRate = hourlyRate,
+                          onDismiss = { showRateEditor = false },
+                          onSave = { value, replaceRecent ->
+                              saveRate(value, replaceRecent)
+                              showRateEditor = false
+                          }
+                      )
+                  }
+              }
+          }
+
+          @Composable
+          private fun TimeInput(label: String, value: String, onValueChange: (String) -> Unit) {
+              val parts = value.split(":")
+              var hour by remember(value) { mutableStateOf(parts.getOrNull(0)?.take(2) ?: "") }
+              var minute by remember(value) { mutableStateOf(parts.getOrNull(1)?.take(2) ?: "") }
+              Column(Modifier.width(136.dp)) {
+                  Text(label, style = MaterialTheme.typography.labelMedium)
+                  Row(verticalAlignment = Alignment.CenterVertically) {
+                      OutlinedTextField(
+                          value = hour,
+                          onValueChange = { input ->
+                              hour = input.filter(Char::isDigit).take(2)
+                              onValueChange("$hour:$minute")
+                          },
+                          modifier = Modifier.weight(1f),
+                          singleLine = true,
+                          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                          placeholder = { Text("ЧЧ") }
+                      )
+                      Text(":", fontWeight = FontWeight.Bold)
+                      OutlinedTextField(
+                          value = minute,
+                          onValueChange = { input ->
+                              minute = input.filter(Char::isDigit).take(2)
+                              onValueChange("$hour:$minute")
+                          },
+                          modifier = Modifier.weight(1f),
+                          singleLine = true,
+                          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                          placeholder = { Text("ММ") }
+                      )
+                  }
+                  TextButton(onClick = {
+                      val now = LocalTime.now()
+                      hour = now.hour.toString().padStart(2, '0')
+                      minute = now.minute.toString().padStart(2, '0')
+                      onValueChange("$hour:$minute")
+                  }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                      Text("Сейчас")
+                  }
               }
           }
 
           @Composable
           private fun ShiftDialog(
-              date: LocalDate, initial: Shift?, onDismiss: () -> Unit,
+              date: LocalDate, initial: Shift?, defaultRate: Double, onDismiss: () -> Unit,
               onSave: (Shift) -> Unit, onDelete: () -> Unit
           ) {
               var start by remember { mutableStateOf(initial?.start ?: "08:00") }
               var end by remember { mutableStateOf(initial?.end ?: "17:00") }
               var pause by remember { mutableStateOf((initial?.breakMinutes ?: 30).toString()) }
-              var rate by remember { mutableStateOf((initial?.rate ?: 12.0).toString()) }
+              var rate by remember { mutableStateOf((initial?.rate ?: defaultRate).toString()) }
               var mult by remember { mutableStateOf(initial?.multiplier ?: 1.0) }
-              var night by remember { mutableStateOf(false) }
-              val validTime = Regex("^([01]?[0-9]|2[0-3]):[0-5][0-9]$")
+              val validTime = Regex("^([01][0-9]|2[0-3]):[0-5][0-9]$")
               AlertDialog(
                   onDismissRequest = onDismiss,
                   title = { Text(if (initial == null) "Новая смена" else "Изменить смену") },
                   text = {
                       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                           Text(date.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")))
-                          OutlinedTextField(start, { start = it }, label = { Text("Начало (ЧЧ:ММ)") }, singleLine = true)
-                          OutlinedTextField(end, { end = it }, label = { Text("Окончание (ЧЧ:ММ)") }, singleLine = true)
+                          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                              TimeInput("Начало", start) { start = it }
+                              TimeInput("Окончание", end) { end = it }
+                          }
                           OutlinedTextField(pause, { pause = it.filter(Char::isDigit).take(3) },
                               label = { Text("Перерыв, минут") }, singleLine = true)
                           OutlinedTextField(rate, { rate = it.replace(',', '.') },
@@ -344,8 +439,44 @@ jobs:
                   }
               )
           }
-          KOTLIN
 
+          @Composable
+          private fun RateDialog(
+              currentRate: Double, onDismiss: () -> Unit, onSave: (Double, Boolean) -> Unit
+          ) {
+              var rate by remember { mutableStateOf("%.2f".format(Locale.US, currentRate)) }
+              var replaceRecent by remember { mutableStateOf(false) }
+              AlertDialog(
+                  onDismissRequest = onDismiss,
+                  title = { Text("Изменить почасовую ставку") },
+                  text = {
+                      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                          OutlinedTextField(
+                              value = rate,
+                              onValueChange = { rate = it.replace(',', '.').filter { c -> c.isDigit() || c == '.' } },
+                              label = { Text("Ставка, €/час") },
+                              singleLine = true,
+                              keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                          )
+                          Text("Как применить новую ставку?")
+                          Row(verticalAlignment = Alignment.CenterVertically) {
+                              RadioButton(selected = !replaceRecent, onClick = { replaceRecent = false })
+                              Text("Сохранить старые ставки в прошлых сменах")
+                          }
+                          Row(verticalAlignment = Alignment.CenterVertically) {
+                              RadioButton(selected = replaceRecent, onClick = { replaceRecent = true })
+                              Text("Заменить ставку за последние 30 дней")
+                          }
+                      }
+                  },
+                  confirmButton = {
+                      TextButton(onClick = { rate.toDoubleOrNull()?.takeIf { it >= 0 }?.let { onSave(it, replaceRecent) } }) {
+                          Text("Сохранить")
+                      }
+                  },
+                  dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } }
+              )
+          }
       - name: Download Gradle
         run: |
           curl -L --fail -o gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
