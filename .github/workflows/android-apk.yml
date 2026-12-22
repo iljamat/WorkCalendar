@@ -272,27 +272,50 @@ jobs:
                       ),
                       containerColor = Color.Transparent,
                       bottomBar = {
-                          Box(Modifier.fillMaxWidth().padding(horizontal = 34.dp, vertical = 7.dp)) {
+                          Box(
+                              Modifier.fillMaxWidth()
+                                  .navigationBarsPadding()
+                                  .padding(horizontal = 28.dp, vertical = 12.dp),
+                              contentAlignment = Alignment.Center
+                          ) {
                               Surface(
-                                  modifier = Modifier.fillMaxWidth(),
-                                  color = if (dark) Color(0xB31A202D) else Color(0xB3F8FAFE),
-                                  shape = RoundedCornerShape(36.dp),
-                                  border = cardNavBorder(dark),
+                                  modifier = Modifier.fillMaxWidth(0.90f).height(76.dp),
+                                  color = if (dark) Color(0xCC17191F) else Color(0xCCF8FAFE),
+                                  shape = RoundedCornerShape(50.dp),
+                                  border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.16f) else Color(0xFFD8E2F0).copy(alpha = 0.8f)),
                                   shadowElevation = 12.dp
                               ) {
-                                  BoxWithConstraints(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 7.dp, vertical = 5.dp)) {
+                                  BoxWithConstraints(Modifier.fillMaxSize().padding(5.dp)) {
                                       val itemWidth = maxWidth / 3
-                                      val indicatorOffset by animateDpAsState(targetValue = itemWidth * tab, animationSpec = tween(280), label = "NavigationIndicator")
-                                      Box(
-                                          Modifier.offset(x = indicatorOffset).width(itemWidth).height(54.dp)
-                                              .background(if (dark) Color(0x554D586B) else MaterialTheme.colorScheme.primary.copy(alpha = 0.13f), RoundedCornerShape(30.dp))
+                                      val indicatorOffset by animateDpAsState(
+                                          targetValue = itemWidth * tab,
+                                          animationSpec = tween(260),
+                                          label = "NavigationIndicator"
                                       )
-                                      Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                      Box(
+                                          Modifier.offset(x = indicatorOffset)
+                                              .size(width = itemWidth, height = 66.dp)
+                                              .background(
+                                                  if (dark) Color(0xFF41434B).copy(alpha = 0.92f)
+                                                  else MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                                                  RoundedCornerShape(50.dp)
+                                              )
+                                      )
+                                      Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                                           listOf(Icons.Default.Home, Icons.Default.CalendarMonth, Icons.Default.Settings).forEachIndexed { index, icon ->
-                                              Box(Modifier.weight(1f).height(54.dp).clickable { tab = index }, contentAlignment = Alignment.Center) {
-                                                  Icon(icon, contentDescription = listOf("Главная", "Календарь", "Настройки")[index],
-                                                      modifier = Modifier.size(26.dp),
-                                                      tint = if (tab == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                              Box(
+                                                  Modifier.weight(1f).fillMaxHeight().clickable(
+                                                      interactionSource = remember { MutableInteractionSource() },
+                                                      indication = null
+                                                  ) { tab = index },
+                                                  contentAlignment = Alignment.Center
+                                              ) {
+                                                  Icon(
+                                                      icon,
+                                                      contentDescription = listOf("Главная", "Календарь", "Настройки")[index],
+                                                      modifier = Modifier.size(28.dp),
+                                                      tint = if (tab == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                                  )
                                               }
                                           }
                                       }
