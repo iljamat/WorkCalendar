@@ -446,16 +446,6 @@ jobs:
                   val now = System.currentTimeMillis()
                   persistActiveShift(if (current.breakStartMillis == 0L) current.copy(breakStartMillis = now) else current.copy(breakStartMillis = 0L, breakTotalMillis = current.breakTotalMillis + (now - current.breakStartMillis).coerceAtLeast(0L)))
               }
-              fun finishWorkShift() {
-                  val current = activeShift ?: return
-                  val now = System.currentTimeMillis()
-                  val breakMillis = current.breakTotalMillis + if (current.breakStartMillis > 0L) (now - current.breakStartMillis).coerceAtLeast(0L) else 0L
-                  val breakMinutes = (breakMillis / 60000L).toInt()
-                  val end = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
-                  save(shifts + Shift(current.date, current.start, end, breakMinutes, current.rate, 1.0))
-                  persistActiveShift(null)
-                  showFinishShiftConfirm = false
-              }
               fun save(list: List<Shift>) {
                   shifts = list
                   scope.launch {
@@ -467,6 +457,16 @@ jobs:
                       }
                       activity.store.edit { it[key] = arr.toString() }
                   }
+              }
+              fun finishWorkShift() {
+                  val current = activeShift ?: return
+                  val now = System.currentTimeMillis()
+                  val breakMillis = current.breakTotalMillis + if (current.breakStartMillis > 0L) (now - current.breakStartMillis).coerceAtLeast(0L) else 0L
+                  val breakMinutes = (breakMillis / 60000L).toInt()
+                  val end = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
+                  save(shifts + Shift(current.date, current.start, end, breakMinutes, current.rate, 1.0))
+                  persistActiveShift(null)
+                  showFinishShiftConfirm = false
               }
               fun saveRate(value: Double, replaceRecent: Boolean) {
                   hourlyRate = value
@@ -588,10 +588,10 @@ jobs:
                               val monthShifts = shifts.filter { runCatching { YearMonth.from(LocalDate.parse(it.date)) == month }.getOrDefault(false) }
                               val minutes = monthShifts.sumOf { it.paidMinutes() }
                               val money = monthShifts.sumOf { it.earnings() }
+                              val monthProgress = if (month == YearMonth.now()) LocalDate.now().dayOfMonth.toFloat() / month.lengthOfMonth().toFloat() else 1f
                               val animatedMinutes by androidx.compose.animation.core.animateFloatAsState(minutes.toFloat(), animationSpec = tween(650), label = "hoursCounter")
                               val animatedMoney by androidx.compose.animation.core.animateFloatAsState(money.toFloat(), animationSpec = tween(700), label = "moneyCounter")
                               val animatedProgress by androidx.compose.animation.core.animateFloatAsState(monthProgress, animationSpec = tween(800), label = "monthProgress")
-                              val monthProgress = if (month == YearMonth.now()) LocalDate.now().dayOfMonth.toFloat() / month.lengthOfMonth().toFloat() else 1f
                               val cardColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE)
                               val cardBorder = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.18f) else Color(0xFFD8E2F0))
                               Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp).pointerInput(tab) {
