@@ -339,7 +339,16 @@ jobs:
               "Переработка" to mapOf("lv" to "Virsstundas", "en" to "Overtime"),
               "Норма" to mapOf("lv" to "Norma", "en" to "Target"),
               "за смену" to mapOf("lv" to "maiņā", "en" to "per shift"),
-              "за неделю" to mapOf("lv" to "nedēļā", "en" to "per week")
+              "за неделю" to mapOf("lv" to "nedēļā", "en" to "per week"),
+
+              "смен" to mapOf("lv" to "maiņas", "en" to "shifts"),
+              "отработано" to mapOf("lv" to "nostrādāts", "en" to "worked"),
+              "ч" to mapOf("lv" to "st", "en" to "h"),
+              "мин" to mapOf("lv" to "min", "en" to "min"),
+              "переработки" to mapOf("lv" to "virsstundas", "en" to "overtime"),
+              "Прошло" to mapOf("lv" to "Pagājuši", "en" to "Elapsed"),
+              "календарного месяца" to mapOf("lv" to "mēneša", "en" to "of the month"),
+              "Вторник" to mapOf("lv" to "Otrdiena", "en" to "Tuesday")
           )
           private fun resolvedLanguage(choice: String): String =
               if (choice != "system") choice else when (Locale.getDefault().language.lowercase(Locale.ROOT)) {
@@ -780,10 +789,10 @@ jobs:
                   "welcome" -> {
                   Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
                                                         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
-                                                            Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault())).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                                            Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag(LocalAppLanguage.current))).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                                             Text(if (userName.isBlank()) tr("Добро пожаловать!") else tr("Добро пожаловать, ") + userName + "!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                                                             Spacer(Modifier.height(8.dp))
-                                                            Text(month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                                            Text(month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.forLanguageTag(LocalAppLanguage.current))).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                                         }
                                                     }
                   }
@@ -843,8 +852,8 @@ jobs:
                                                                 Text(tr("Переработка за месяц"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                                                 Icon(Icons.Default.ArrowForward, contentDescription = tr("Подробнее"), tint = MaterialTheme.colorScheme.primary)
                                                             }
-                                                            Text("${monthShifts.sumOf { it.paidMinutes() } / 60} ч ${monthShifts.sumOf { it.paidMinutes() } % 60} мин отработано")
-                                                            Text(if (overtimeNow > 0) "${overtimeNow / 60} ч ${overtimeNow % 60} мин переработки" else tr("Переработки нет"),
+                                                            Text("${monthShifts.sumOf { it.paidMinutes() } / 60} ${tr("ч")} ${monthShifts.sumOf { it.paidMinutes() } % 60} ${tr("мин")} ${tr("отработано")}")
+                                                            Text(if (overtimeNow > 0) "${overtimeNow / 60} ${tr("ч")} ${overtimeNow % 60} ${tr("мин")} ${tr("переработки")}" else tr("Переработки нет"),
                                                                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                                                                 color = if (overtimeNow > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                                                         }
@@ -855,10 +864,10 @@ jobs:
                                                         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                                                 Text(tr("Прогресс месяца"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                                                Text("${monthShifts.size} смен", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                                                                Text("${minutes / 60} ч ${minutes % 60} мин отработано", style = MaterialTheme.typography.bodyMedium)
+                                                                Text("${monthShifts.size} ${tr("смен")}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                                                Text("${minutes / 60} ${tr("ч")} ${minutes % 60} ${tr("мин")} ${tr("отработано")}", style = MaterialTheme.typography.bodyMedium)
                                                                 LinearProgressIndicator(progress = animatedProgress, modifier = Modifier.fillMaxWidth().height(7.dp), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
-                                                                Text("Прошло ${(animatedProgress * 100).toInt()}% календарного месяца", style = MaterialTheme.typography.labelSmall)
+                                                                Text("${tr("Прошло")} ${(animatedProgress * 100).toInt()}% ${tr("календарного месяца")}", style = MaterialTheme.typography.labelSmall)
                                                             }
                                                             Spacer(Modifier.width(12.dp))
                                                             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(82.dp)) {
