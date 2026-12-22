@@ -218,6 +218,20 @@ jobs:
 
           private val ComponentActivity.store by preferencesDataStore(name = "work_calendar")
           private data class ActiveShift(val startMillis: Long, val date: String, val start: String, val breakStartMillis: Long, val breakTotalMillis: Long, val rate: Double)
+          private fun resolvedLanguage(choice: String): String =
+              if (choice != "system") choice else when (Locale.getDefault().language.lowercase(Locale.ROOT)) {
+                  "lv" -> "lv"
+                  "ru" -> "ru"
+                  else -> "en"
+              }
+
+          private fun languageName(code: String): String = when (code) {
+              "system" -> "Как в системе"
+              "lv" -> "Latviešu"
+              "en" -> "English"
+              else -> "Русский"
+          }
+
 
           private data class Shift(
               val date: String, val start: String, val end: String,
@@ -362,6 +376,16 @@ jobs:
               var showFinishShiftConfirm by remember { mutableStateOf(false) }
               var shifts by remember { mutableStateOf(listOf<Shift>()) }
               var hourlyRate by remember { mutableDoubleStateOf(12.0) }
+              val languageKey = stringPreferencesKey("app_language")
+              val onboardingDoneKey = androidx.datastore.preferences.core.booleanPreferencesKey("onboarding_completed")
+              val userNameKey = stringPreferencesKey("user_name")
+              val rateTypeKey = stringPreferencesKey("rate_type")
+              var appLanguage by remember { mutableStateOf("system") }
+              var userName by remember { mutableStateOf("") }
+              var rateType by remember { mutableStateOf("net") }
+              var onboardingCompleted by remember { mutableStateOf(false) }
+              var dataLoaded by remember { mutableStateOf(false) }
+              var showLanguagePicker by remember { mutableStateOf(false) }
               val themeKey = stringPreferencesKey("app_theme")
               val currencyKey = stringPreferencesKey("currency")
               var currency by remember { mutableStateOf("EUR") }
@@ -386,7 +410,7 @@ jobs:
               val homeOrderKey = stringPreferencesKey("home_card_order")
               val settingsOrderKey = stringPreferencesKey("settings_card_order")
               val defaultHomeOrder = listOf("welcome", "timer", "summary", "overtime", "progress")
-              val defaultSettingsOrder = listOf("rate", "overtime", "currency", "theme")
+              val defaultSettingsOrder = listOf("rate", "overtime", "currency", "language", "theme")
               var homeOrder by remember { mutableStateOf(defaultHomeOrder) }
               var settingsOrder by remember { mutableStateOf(defaultSettingsOrder) }
               fun normalizedOrder(raw: String?, defaults: List<String>): List<String> {
@@ -405,6 +429,10 @@ jobs:
               LaunchedEffect(Unit) {
                   val prefs = activity.store.data.first()
                   hourlyRate = prefs[rateKey] ?: 12.0
+                  appLanguage = prefs[languageKey] ?: "system"
+                  userName = prefs[userNameKey] ?: ""
+                  rateType = prefs[rateTypeKey] ?: "net"
+                  onboardingCompleted = prefs[onboardingDoneKey] ?: false
                   activeShift = runCatching { prefs[activeShiftKey]?.let { raw -> val o = JSONObject(raw); ActiveShift(o.getLong("startMillis"), o.getString("date"), o.getString("start"), o.optLong("breakStartMillis", 0L), o.optLong("breakTotalMillis", 0L), o.optDouble("rate", prefs[rateKey] ?: 12.0)) } }.getOrNull()
                   themeMode = prefs[themeKey] ?: "system"
                   currency = prefs[currencyKey] ?: "EUR"
@@ -422,6 +450,7 @@ jobs:
                               o.optInt("break", 30), o.optDouble("rate", 12.0), o.optDouble("mult", 1.0))
                       }
                   }.getOrDefault(emptyList())
+                  dataLoaded = true
               }
               fun persistActiveShift(value: ActiveShift?) {
                   activeShift = value
@@ -503,6 +532,26 @@ jobs:
               }
 
               MaterialTheme(colorScheme = glassScheme) {
+                  if (!dataLoaded) {
+                      Box(Modifier.fillMaxSize().background(Color(0xFF0B1424)), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color(0xFF9CCBFF)) }
+                  } else if (!onboardingCompleted) {
+                      OnboardingWizard(appLanguage, userName, hourlyRate, rateType) { lang, name, rate, type ->
+                          appLanguage = lang
+                          userName = name
+                          hourlyRate = rate
+                          rateType = type
+                          onboardingCompleted = true
+                          scope.launch {
+                              activity.store.edit {
+                                  it[languageKey] = lang
+                                  it[userNameKey] = name
+                                  it[rateKey] = rate
+                                  it[rateTypeKey] = type
+                                  it[onboardingDoneKey] = true
+                              }
+                          }
+                      }
+                  } else {
                   Scaffold(
                       modifier = Modifier.fillMaxSize().background(
                           Brush.linearGradient(
@@ -818,6 +867,16 @@ jobs:
                                                         }
                                                     }
                   }
+                  "language" -> {
+                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
+                      Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                          Text("Язык приложения", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                          Text(languageName(appLanguage), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+                          Text("Выберите язык интерфейса или используйте язык устройства.")
+                          Button(onClick = { showLanguagePicker = true }, shape = RoundedCornerShape(16.dp)) { Text("Изменить язык") }
+                      }
+                  }
+                  }
                   "theme" -> {
                   Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
                                                         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -850,6 +909,13 @@ jobs:
                       }
                   }
 
+                  if (showLanguagePicker) {
+                      LanguagePickerDialog(appLanguage, dark, { code ->
+                          appLanguage = code
+                          scope.launch { activity.store.edit { it[languageKey] = code } }
+                          showLanguagePicker = false
+                      }, { showLanguagePicker = false })
+                  }
                   if (showEditor && selected != null) {
                       ShiftDialog(
                           date = selected!!, initial = editing, defaultRate = hourlyRate,
@@ -939,6 +1005,108 @@ jobs:
                               showRateEditor = false
                           }
                       )
+                  }
+              }
+          }
+
+          @Composable
+          private fun LanguagePickerDialog(selected: String, dark: Boolean, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
+              AlertDialog(
+                  onDismissRequest = onDismiss,
+                  shape = RoundedCornerShape(26.dp),
+                  containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE),
+                  title = { Text("Язык приложения") },
+                  text = {
+                      Column {
+                          listOf("system" to "Как в системе", "lv" to "Latviešu", "en" to "English", "ru" to "Русский").forEach { item ->
+                              Row(Modifier.fillMaxWidth().clickable { onSelect(item.first) }, verticalAlignment = Alignment.CenterVertically) {
+                                  RadioButton(selected == item.first, onClick = { onSelect(item.first) })
+                                  Text(item.second)
+                              }
+                          }
+                      }
+                  },
+                  confirmButton = { TextButton(onClick = onDismiss) { Text("Закрыть") } }
+              )
+          }
+
+          @Composable
+          private fun OnboardingWizard(
+              initialLanguage: String,
+              initialName: String,
+              initialRate: Double,
+              initialRateType: String,
+              onComplete: (String, String, Double, String) -> Unit
+          ) {
+              var step by remember { mutableIntStateOf(0) }
+              var language by remember { mutableStateOf(initialLanguage) }
+              var name by remember { mutableStateOf(initialName) }
+              var rate by remember { mutableStateOf(if (initialRate > 0.0) "%.2f".format(Locale.US, initialRate) else "") }
+              var rateType by remember { mutableStateOf(initialRateType) }
+              val lang = resolvedLanguage(language)
+              val bg = Color(0xFF0B1424)
+              val card = Color(0xFF17263B)
+              val accent = Color(0xFF9CCBFF)
+              val white = Color(0xFFF2F6FF)
+              val muted = Color(0xFFC5C5D1)
+              val title = when (lang) {
+                  "lv" -> listOf("Izvēlieties valodu", "Kā jūs sauc?", "Jūsu stundas likme", "Vai viss ir pareizi?")[step]
+                  "en" -> listOf("Choose your language", "What is your name?", "Your hourly rate", "Is everything correct?")[step]
+                  else -> listOf("Выберите язык", "Как вас зовут?", "Ваша часовая ставка", "Всё верно?")[step]
+              }
+              val subtitle = when (lang) {
+                  "lv" -> listOf("To vēlāk var mainīt iestatījumos", "Vārds būs redzams sākuma ekrānā", "Izvēlieties neto vai bruto likmi", "Pārbaudiet ievadītos datus")[step]
+                  "en" -> listOf("You can change it later in Settings", "Your name will appear on the home screen", "Choose a net or gross rate", "Review your details")[step]
+                  else -> listOf("Его можно изменить позже в настройках", "Имя появится в приветствии на главном экране", "Укажите сумму и выберите, до или после налогов", "Проверьте данные. Чтобы исправить, вернитесь назад")[step]
+              }
+              val next = when (lang) { "lv" -> if (step == 3) "Sākt darbu" else "Tālāk"; "en" -> if (step == 3) "Start using WorkCalendar" else "Next"; else -> if (step == 3) "Начать работу" else "Далее" }
+              Column(Modifier.fillMaxSize().background(bg).statusBarsPadding().navigationBarsPadding().padding(24.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                  Column(verticalArrangement = Arrangement.spacedBy(26.dp)) {
+                      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                          repeat(4) { i ->
+                              Box(Modifier.padding(horizontal = 7.dp).size(if (i == step) 24.dp else 12.dp).border(if (i == step) 2.dp else 0.dp, accent, RoundedCornerShape(50.dp)).background(if (i <= step) accent else Color(0xFF3B485B), RoundedCornerShape(50.dp)))
+                          }
+                      }
+                      if (step > 0) TextButton(onClick = { step-- }) { Text("←  " + when (lang) { "lv" -> "Atpakaļ"; "en" -> "Back"; else -> "Назад" }, color = accent) }
+                      Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                          Text(title, color = white, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                          Text(subtitle, color = muted, style = MaterialTheme.typography.titleMedium)
+                      }
+                      when (step) {
+                          0 -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                              listOf("system" to "Как в системе", "lv" to "Latviešu", "en" to "English", "ru" to "Русский").forEach { item ->
+                                  Surface(Modifier.fillMaxWidth().clickable { language = item.first }, color = card, shape = RoundedCornerShape(28.dp), border = BorderStroke(if (language == item.first) 2.dp else 1.dp, if (language == item.first) accent else Color(0xFF3B485B))) {
+                                      Row(Modifier.padding(22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                          Text(item.second, color = white, style = MaterialTheme.typography.titleLarge)
+                                          if (language == item.first) Text("✓", color = accent, style = MaterialTheme.typography.headlineMedium)
+                                      }
+                                  }
+                              }
+                          }
+                          1 -> OutlinedTextField(value = name, onValueChange = { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (lang == "en") "Name" else if (lang == "lv") "Vārds" else "Имя") }, placeholder = { Text(if (lang == "en") "Your name" else if (lang == "lv") "Jūsu vārds" else "Ваше имя") }, singleLine = true, shape = RoundedCornerShape(28.dp))
+                          2 -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                              Row(Modifier.fillMaxWidth().background(card, RoundedCornerShape(28.dp)).padding(5.dp)) {
+                                  listOf("net" to if (lang == "en") "Net" else if (lang == "lv") "Neto" else "Нетто (на руки)", "gross" to if (lang == "en") "Gross" else if (lang == "lv") "Bruto" else "Брутто (до налогов)").forEach { item ->
+                                      Box(Modifier.weight(1f).background(if (rateType == item.first) accent else Color.Transparent, RoundedCornerShape(24.dp)).clickable { rateType = item.first }.padding(vertical = 16.dp), contentAlignment = Alignment.Center) { Text(item.second, color = if (rateType == item.first) Color(0xFF34205E) else white, textAlign = TextAlign.Center) }
+                                  }
+                              }
+                              OutlinedTextField(value = rate, onValueChange = { rate = it.replace(',', '.').filter { ch -> ch.isDigit() || ch == '.' } }, modifier = Modifier.fillMaxWidth(), label = { Text(if (lang == "en") "Rate, € per hour" else if (lang == "lv") "Likme, € stundā" else "Ставка, € в час") }, placeholder = { Text("0.00") }, singleLine = true, shape = RoundedCornerShape(28.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                          }
+                          3 -> Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(28.dp)).padding(22.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                              listOf("Язык" to languageName(language), "Имя" to name.ifBlank { "—" }, "Ставка" to (rate.ifBlank { "0.00" } + " € / ч"), "Тип ставки" to if (rateType == "net") "Нетто" else "Брутто").forEachIndexed { index, item ->
+                                  Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(item.first, color = muted); Text(item.second, color = white, fontWeight = FontWeight.Medium) }
+                                      if (index != 3) HorizontalDivider(color = Color(0xFF3B485B))
+                                  }
+                              }
+                          }
+                      }
+                  }
+                  Button(onClick = {
+                      if (step < 3) step++ else onComplete(language, name.trim(), rate.toDoubleOrNull() ?: 12.0, rateType)
+                  }, modifier = Modifier.fillMaxWidth().height(78.dp), shape = RoundedCornerShape(50.dp), colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF34205E))) {
+                      Text(next, style = MaterialTheme.typography.titleLarge)
+                  }
                   }
               }
           }
