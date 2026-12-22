@@ -27,8 +27,23 @@ jobs:
         shell: bash
         run: |
           mkdir -p app/src/main/java/com/iljamat/workcalendar app/src/main/res/drawable app/src/main/res/values app/src/main/res/mipmap-anydpi-v26
-          echo 'PHZlY3RvciB4bWxuczphbmRyb2lkPSJodHRwOi8vc2NoZW1hcy5hbmRyb2lkLmNvbS9hcGsvcmVzL2FuZHJvaWQiIGFuZHJvaWQ6d2lkdGg9IjEwOGRwIiBhbmRyb2lkOmhlaWdodD0iMTA4ZHAiIGFuZHJvaWQ6dmlld3BvcnRXaWR0aD0iMTA4IiBhbmRyb2lkOnZpZXdwb3J0SGVpZ2h0PSIxMDgiPgogIDxncm91cCBhbmRyb2lkOnNjYWxlWD0iMC41NiIgYW5kcm9pZDpzY2FsZVk9IjAuNTYiIGFuZHJvaWQ6dHJhbnNsYXRlWD0iMTguMTYiIGFuZHJvaWQ6dHJhbnNsYXRlWT0iMTguMTYiPgogICAgPHBhdGggYW5kcm9pZDpwYXRoRGF0YT0iTTE2LDU2YTQwLDQwIDAgMSwwIDgwLDBhNDAsNDAgMCAxLDAgLTgwLDB6IiBhbmRyb2lkOmZpbGxDb2xvcj0iIzAwMDAwMDAwIiBhbmRyb2lkOnN0cm9rZUNvbG9yPSIjOUNDQkZGIiBhbmRyb2lkOnN0cm9rZVdpZHRoPSI5IiBhbmRyb2lkOnN0cm9rZUxpbmVDYXA9InJvdW5kIi8+CiAgICA8cGF0aCBhbmRyb2lkOnBhdGhEYXRhPSJNNTYsMzJWNTZsMTgsMTEuMiIgYW5kcm9pZDpmaWxsQ29sb3I9IiMwMDAwMDAwMCIgYW5kcm9pZDpzdHJva2VDb2xvcj0iIzlDQ0JGRiIgYW5kcm9pZDpzdHJva2VXaWR0aD0iOCIgYW5kcm9pZDpzdHJva2VMaW5lQ2FwPSJyb3VuZCIvPgogICAgPHBhdGggYW5kcm9pZDpwYXRoRGF0YT0iTTU5LDg2YTI3LDI3IDAgMSwwIDU0LDBhMjcsMjcgMCAxLDAgLTU0LDB6IiBhbmRyb2lkOmZpbGxDb2xvcj0iIzEwMUIyRCIvPgogICAgPHBhdGggYW5kcm9pZDpwYXRoRGF0YT0iTTY0LDg2YTIyLDIyIDAgMSwwIDQ0LDBhMjIsMjIgMCAxLDAgLTQ0LDB6IiBhbmRyb2lkOmZpbGxDb2xvcj0iI0ZGQzg1NyIvPgogICAgPHBhdGggYW5kcm9pZDpwYXRoRGF0YT0iTTkzLDc5LjVBOS41LDkuNSAwIDEsMCA5Myw5Mi41IiBhbmRyb2lkOmZpbGxDb2xvcj0iIzAwMDAwMDAwIiBhbmRyb2lkOnN0cm9rZUNvbG9yPSIjMTAxQjJEIiBhbmRyb2lkOnN0cm9rZVdpZHRoPSIzLjYiIGFuZHJvaWQ6c3Ryb2tlTGluZUNhcD0icm91bmQiLz4KICAgIDxwYXRoIGFuZHJvaWQ6cGF0aERhdGE9Ik03NSw4My41SDg4TTc1LDg4LjVIODYiIGFuZHJvaWQ6ZmlsbENvbG9yPSIjMDAwMDAwMDAiIGFuZHJvaWQ6c3Ryb2tlQ29sb3I9IiMxMDFCMkQiIGFuZHJvaWQ6c3Ryb2tlV2lkdGg9IjMiIGFuZHJvaWQ6c3Ryb2tlTGluZUNhcD0icm91bmQiLz4KICA8L2dyb3VwPgo8L3ZlY3RvciIK | base64 --decode > app/src/main/res/drawable/ic_launcher_foreground.xml
-          echo 'PHJlc291cmNlcz4KICA8Y29sb3IgbmFtZT0iaWNfbGF1bmNoZXJfYmFja2dyb3VuZCI+IzEwMUIyRDwvY29sb3I+CjwvcmVzb3VyY2VzPgo=' | base64 --decode > app/src/main/res/values/ic_launcher_background.xml
+          cat > app/src/main/res/drawable/ic_launcher_foreground.xml <<'ICON'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <group android:scaleX="0.56" android:scaleY="0.56" android:translateX="18.16" android:translateY="18.16">
+              <path android:pathData="M16,56a40,40 0 1,0 80,0a40,40 0 1,0 -80,0z" android:fillColor="#00000000" android:strokeColor="#9CCBFF" android:strokeWidth="9" android:strokeLineCap="round"/>
+              <path android:pathData="M56,32V56l18,11.2" android:fillColor="#00000000" android:strokeColor="#9CCBFF" android:strokeWidth="8" android:strokeLineCap="round"/>
+              <path android:pathData="M59,86a27,27 0 1,0 54,0a27,27 0 1,0 -54,0z" android:fillColor="#101B2D"/>
+              <path android:pathData="M64,86a22,22 0 1,0 44,0a22,22 0 1,0 -44,0z" android:fillColor="#FFC857"/>
+              <path android:pathData="M93,79.5A9.5,9.5 0 1,0 93,92.5" android:fillColor="#00000000" android:strokeColor="#101B2D" android:strokeWidth="3.6" android:strokeLineCap="round"/>
+              <path android:pathData="M75,83.5H88M75,88.5H86" android:fillColor="#00000000" android:strokeColor="#101B2D" android:strokeWidth="3" android:strokeLineCap="round"/>
+            </group>
+          </vector>
+          ICON
+          cat > app/src/main/res/values/ic_launcher_background.xml <<'ICON'
+          <resources>
+            <color name="ic_launcher_background">#101B2D</color>
+          </resources>
+          ICON
           cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'ICON'
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
             <background android:drawable="@color/ic_launcher_background"/>
