@@ -187,6 +187,7 @@ jobs:
               var editing by remember { mutableStateOf<Shift?>(null) }
               var tab by remember { mutableIntStateOf(0) }
               var showRateEditor by remember { mutableStateOf(false) }
+              var showCurrencyPicker by remember { mutableStateOf(false) }
 
               LaunchedEffect(Unit) {
                   val prefs = activity.store.data.first()
@@ -229,7 +230,7 @@ jobs:
 
               val currencySymbol = when (currency) {
                   "USD" -> "$"; "GBP" -> "£"; "PLN" -> "zł"; "SEK", "NOK", "DKK" -> "kr";
-                  "CHF" -> "CHF"; "JPY" -> "¥"; "CAD" -> "C$"; "AUD" -> "A$"; else -> "€"
+                  "CHF" -> "CHF"; "JPY" -> "¥"; "CAD" -> "C$"; "AUD" -> "A$"; "RUB" -> "₽"; else -> "€"
               }
               val glassScheme = if (dark) {
                   darkColorScheme(
@@ -384,13 +385,28 @@ jobs:
                                           Button(onClick = { showRateEditor = true }, shape = RoundedCornerShape(16.dp)) { Text("Изменить ставку") }
                                       }
                                   }
-                                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE)), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
-                                      Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                          Text("Валюта", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                          Text("Выберите валюту отображения заработка и почасовой ставки.", style = MaterialTheme.typography.bodyMedium)
-                                          listOf("EUR" to "Евро (€)", "USD" to "Доллар США ($)", "GBP" to "Фунт (£)", "PLN" to "Злотый (zł)", "SEK" to "Шведская крона (kr)", "NOK" to "Норвежская крона (kr)", "DKK" to "Датская крона (kr)", "CHF" to "Швейцарский франк (CHF)", "JPY" to "Японская иена (¥)", "CAD" to "Канадский доллар (C$)", "AUD" to "Австралийский доллар (A$)").forEach { (code, name) ->
-                                              Row(Modifier.fillMaxWidth().clickable { currency = code; scope.launch { activity.store.edit { it[currencyKey] = code } } }, verticalAlignment = Alignment.CenterVertically) {
-                                                  RadioButton(selected = currency == code, onClick = { currency = code; scope.launch { activity.store.edit { it[currencyKey] = code } } }); Text(name)
+                                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
+                                      Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                          Text("Валюта", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                          Text("Выберите валюту отображения заработка и почасовой ставки.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                                          Text(listOf("EUR" to "Евро (€)", "USD" to "Доллар США ($)", "GBP" to "Фунт (£)", "PLN" to "Злотый (zł)", "SEK" to "Шведская крона (kr)", "NOK" to "Норвежская крона (kr)", "DKK" to "Датская крона (kr)", "CHF" to "Швейцарский франк (CHF)", "JPY" to "Японская иена (¥)", "CAD" to "Канадский доллар (C$)", "AUD" to "Австралийский доллар (A$)", "RUB" to "Российский рубль (₽)").first { it.first == currency }.second, color = MaterialTheme.colorScheme.onSurface)
+                                          Button(onClick = { showCurrencyPicker = true }, shape = RoundedCornerShape(16.dp)) { Text("Выбрать валюту") }
+                                      }
+                                  }
+                                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
+                                      Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                          Text("Оформление", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                          Text("Выберите тему приложения.", color = MaterialTheme.colorScheme.onSurface)
+                                          listOf("system" to "Как на устройстве", "light" to "Светлая", "dark" to "Тёмная").forEach { (mode, label) ->
+                                              Row(Modifier.fillMaxWidth().clickable {
+                                                  themeMode = mode
+                                                  scope.launch { activity.store.edit { it[themeKey] = mode } }
+                                              }, verticalAlignment = Alignment.CenterVertically) {
+                                                  RadioButton(selected = themeMode == mode, onClick = {
+                                                      themeMode = mode
+                                                      scope.launch { activity.store.edit { it[themeKey] = mode } }
+                                                  })
+                                                  Text(label, color = MaterialTheme.colorScheme.onSurface)
                                               }
                                           }
                                       }
@@ -415,6 +431,34 @@ jobs:
                           }
                       )
                   }
+                  if (showCurrencyPicker) {
+                      val currencies = listOf("EUR" to "Евро (€)", "USD" to "Доллар США ($)", "GBP" to "Фунт (£)", "PLN" to "Злотый (zł)", "SEK" to "Шведская крона (kr)", "NOK" to "Норвежская крона (kr)", "DKK" to "Датская крона (kr)", "CHF" to "Швейцарский франк (CHF)", "JPY" to "Японская иена (¥)", "CAD" to "Канадский доллар (C$)", "AUD" to "Австралийский доллар (A$)", "RUB" to "Российский рубль (₽)")
+                      AlertDialog(
+                          onDismissRequest = { showCurrencyPicker = false },
+                          shape = RoundedCornerShape(26.dp),
+                          containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE),
+                          title = { Text("Выбор валюты", color = MaterialTheme.colorScheme.onSurface) },
+                          text = {
+                              Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                                  currencies.forEach { (code, name) ->
+                                      Row(Modifier.fillMaxWidth().clickable {
+                                          currency = code
+                                          scope.launch { activity.store.edit { it[currencyKey] = code } }
+                                          showCurrencyPicker = false
+                                      }, verticalAlignment = Alignment.CenterVertically) {
+                                          RadioButton(selected = currency == code, onClick = {
+                                              currency = code
+                                              scope.launch { activity.store.edit { it[currencyKey] = code } }
+                                              showCurrencyPicker = false
+                                          })
+                                          Text(name, color = MaterialTheme.colorScheme.onSurface)
+                                      }
+                                  }
+                              }
+                          },
+                          confirmButton = { TextButton(onClick = { showCurrencyPicker = false }) { Text("Закрыть") } }
+                      )
+                  }
                   if (showRateEditor) {
                       RateDialog(
                           currentRate = hourlyRate,
@@ -433,17 +477,17 @@ jobs:
               val parts = value.split(":")
               var hour by remember(value) { mutableStateOf(parts.getOrNull(0)?.take(2) ?: "") }
               var minute by remember(value) { mutableStateOf(parts.getOrNull(1)?.take(2) ?: "") }
-              Column(Modifier.width(136.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+              Column(Modifier.width(124.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                   Text(label, style = MaterialTheme.typography.labelMedium)
-                  Row(verticalAlignment = Alignment.CenterVertically) {
+                  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                       OutlinedTextField(
                           value = hour,
                           onValueChange = { input ->
                               hour = input.filter(Char::isDigit).take(2)
                               onValueChange("$hour:$minute")
                           },
-                          modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp), singleLine = true,
-                          textStyle = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), placeholder = { Text("ЧЧ", textAlign = TextAlign.Center) }
+                          modifier = Modifier.width(52.dp).height(48.dp), shape = RoundedCornerShape(12.dp), singleLine = true,
+                          textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), placeholder = { Text("ЧЧ", textAlign = TextAlign.Center) }
                       )
                       Text(":", fontWeight = FontWeight.Bold)
                       OutlinedTextField(
@@ -452,8 +496,8 @@ jobs:
                               minute = input.filter(Char::isDigit).take(2)
                               onValueChange("$hour:$minute")
                           },
-                          modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp), singleLine = true,
-                          textStyle = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), placeholder = { Text("ММ", textAlign = TextAlign.Center) }
+                          modifier = Modifier.width(52.dp).height(48.dp), shape = RoundedCornerShape(12.dp), singleLine = true,
+                          textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), placeholder = { Text("ММ", textAlign = TextAlign.Center) }
                       )
                   }
                   TextButton(onClick = {
