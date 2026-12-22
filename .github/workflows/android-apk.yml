@@ -155,6 +155,13 @@ jobs:
           import androidx.compose.animation.togetherWith
           import androidx.compose.animation.core.tween
           import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+          import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+          import androidx.compose.ui.input.pointer.pointerInput
+          import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+          import androidx.compose.ui.platform.LocalHapticFeedback
+          import androidx.compose.ui.unit.IntOffset
+          import androidx.compose.ui.draw.shadow
+          import androidx.compose.runtime.key
           import androidx.compose.foundation.verticalScroll
           import androidx.compose.foundation.rememberScrollState
           import androidx.compose.ui.input.pointer.pointerInput
@@ -254,6 +261,48 @@ jobs:
 
           private fun cardNavBorder(dark: Boolean) = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.18f) else Color(0xFFD8E2F0))
 
+
+          @Composable
+          private fun ReorderableCard(
+              id: String,
+              order: List<String>,
+              onOrderChange: (List<String>) -> Unit,
+              content: @Composable () -> Unit
+          ) {
+              val haptics = LocalHapticFeedback.current
+              var dragDistance by remember(id) { mutableFloatStateOf(0f) }
+              val density = androidx.compose.ui.platform.LocalDensity.current
+              val threshold = with(density) { 76.dp.toPx() }
+              Box(
+                  Modifier.fillMaxWidth()
+                      .pointerInput(id, order) {
+                          detectDragGesturesAfterLongPress(
+                              onDragStart = {
+                                  dragDistance = 0f
+                                  haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                              },
+                              onDrag = { change, amount ->
+                                  change.consume()
+                                  dragDistance += amount.y
+                                  if (kotlin.math.abs(dragDistance) >= threshold) {
+                                      val from = order.indexOf(id)
+                                      val to = (from + if (dragDistance > 0) 1 else -1).coerceIn(0, order.lastIndex)
+                                      if (from != to) {
+                                          val updated = order.toMutableList()
+                                          val item = updated.removeAt(from)
+                                          updated.add(to, item)
+                                          onOrderChange(updated)
+                                      }
+                                      dragDistance = 0f
+                                  }
+                              },
+                              onDragEnd = { dragDistance = 0f },
+                              onDragCancel = { dragDistance = 0f }
+                          )
+                      }
+              ) { content() }
+          }
+
           @OptIn(ExperimentalMaterial3Api::class)
           @Composable
           private fun WorkCalendarApp(activity: MainActivity) {
@@ -283,6 +332,24 @@ jobs:
               var overtimeMode by remember { mutableStateOf("shift") }
               var dailyNormHours by remember { mutableDoubleStateOf(8.0) }
               var weeklyNormHours by remember { mutableDoubleStateOf(40.0) }
+              val homeOrderKey = stringPreferencesKey("home_card_order")
+              val settingsOrderKey = stringPreferencesKey("settings_card_order")
+              val defaultHomeOrder = listOf("welcome", "summary", "overtime", "progress")
+              val defaultSettingsOrder = listOf("rate", "overtime", "currency", "theme")
+              var homeOrder by remember { mutableStateOf(defaultHomeOrder) }
+              var settingsOrder by remember { mutableStateOf(defaultSettingsOrder) }
+              fun normalizedOrder(raw: String?, defaults: List<String>): List<String> {
+                  val saved = raw.orEmpty().split(",").filter { it in defaults }.distinct()
+                  return saved + defaults.filterNot { it in saved }
+              }
+              fun saveHomeOrder(value: List<String>) {
+                  homeOrder = value
+                  scope.launch { activity.store.edit { it[homeOrderKey] = value.joinToString(",") } }
+              }
+              fun saveSettingsOrder(value: List<String>) {
+                  settingsOrder = value
+                  scope.launch { activity.store.edit { it[settingsOrderKey] = value.joinToString(",") } }
+              }
 
               LaunchedEffect(Unit) {
                   val prefs = activity.store.data.first()
@@ -292,6 +359,8 @@ jobs:
                   overtimeMode = prefs[overtimeModeKey] ?: "shift"
                   dailyNormHours = prefs[dailyNormKey] ?: 8.0
                   weeklyNormHours = prefs[weeklyNormKey] ?: 40.0
+                  homeOrder = normalizedOrder(prefs[homeOrderKey], defaultHomeOrder)
+                  settingsOrder = normalizedOrder(prefs[settingsOrderKey], defaultSettingsOrder)
                   val raw = prefs[key] ?: "[]"
                   shifts = runCatching {
                       val arr = JSONArray(raw)
@@ -441,56 +510,73 @@ jobs:
                                   var drag = 0f
                                   detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
                               }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
-                                      Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
-                                          Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault())).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                                          Text("Добро пожаловать!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                                          Spacer(Modifier.height(8.dp))
-                                          Text(month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                      }
-                                  }
-                                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
-                                      Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                          Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                              Text("Часы", style = MaterialTheme.typography.titleMedium)
-                                              Text("${minutes / 60}:${(minutes % 60).toString().padStart(2, '0')}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                                          }
-                                          Box(Modifier.width(1.dp).height(48.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)))
-                                          Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                              Text("Заработок", style = MaterialTheme.typography.titleMedium)
-                                              Text("$currencySymbol${"%.2f".format(Locale.US, money)}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-                                          }
-                                      }
-                                  }
-                                  val overtimeNow = overtimeMinutesForMonth(shifts, month, overtimeMode, dailyNormHours, weeklyNormHours)
-                                  Card(Modifier.fillMaxWidth().clickable { overtimeMonth = month; showOvertimeDetails = true }, shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
-                                      Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                          Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                                              Text("Переработка за месяц", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                              Icon(Icons.Default.ArrowForward, contentDescription = "Подробнее", tint = MaterialTheme.colorScheme.primary)
-                                          }
-                                          Text("${monthShifts.sumOf { it.paidMinutes() } / 60} ч ${monthShifts.sumOf { it.paidMinutes() } % 60} мин отработано")
-                                          Text(if (overtimeNow > 0) "${overtimeNow / 60} ч ${overtimeNow % 60} мин переработки" else "Переработки нет",
-                                              style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                                              color = if (overtimeNow > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-                                      }
-                                  }
-                                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
-                                      Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                          Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                              Text("Прогресс месяца", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                              Text("${monthShifts.size} смен", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                                              Text("${minutes / 60} ч ${minutes % 60} мин отработано", style = MaterialTheme.typography.bodyMedium)
-                                              LinearProgressIndicator(progress = monthProgress, modifier = Modifier.fillMaxWidth().height(7.dp), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
-                                              Text("Прошло ${(monthProgress * 100).toInt()}% календарного месяца", style = MaterialTheme.typography.labelSmall)
-                                          }
-                                          Spacer(Modifier.width(12.dp))
-                                          Box(contentAlignment = Alignment.Center, modifier = Modifier.size(82.dp)) {
-                                              CircularProgressIndicator(progress = monthProgress, modifier = Modifier.fillMaxSize(), strokeWidth = 8.dp, color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
-                                              Text("${(monthProgress * 100).toInt()}%", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                          }
-                                      }
-                                  }
+                                  homeOrder.forEach { cardId ->
+                  key(cardId) {
+                      ReorderableCard(id = cardId, order = homeOrder, onOrderChange = { newOrder ->
+                          saveHomeOrder(newOrder)
+                      }) {
+                          when (cardId) {
+"welcome" -> {
+                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                                                        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
+                                                            Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault())).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                                            Text("Добро пожаловать!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                                            Spacer(Modifier.height(8.dp))
+                                                            Text(month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                                        }
+                                                    }
+                  }
+"summary" -> {
+                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                                                        Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                                                Text("Часы", style = MaterialTheme.typography.titleMedium)
+                                                                Text("${minutes / 60}:${(minutes % 60).toString().padStart(2, '0')}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                                                            }
+                                                            Box(Modifier.width(1.dp).height(48.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)))
+                                                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                                                Text("Заработок", style = MaterialTheme.typography.titleMedium)
+                                                                Text("$currencySymbol${"%.2f".format(Locale.US, money)}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                                                            }
+                                                        }
+                                                    }
+                  }
+"overtime" -> {
+                  Card(Modifier.fillMaxWidth().clickable { overtimeMonth = month; showOvertimeDetails = true }, shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                                                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                                                Text("Переработка за месяц", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                                                Icon(Icons.Default.ArrowForward, contentDescription = "Подробнее", tint = MaterialTheme.colorScheme.primary)
+                                                            }
+                                                            Text("${monthShifts.sumOf { it.paidMinutes() } / 60} ч ${monthShifts.sumOf { it.paidMinutes() } % 60} мин отработано")
+                                                            Text(if (overtimeNow > 0) "${overtimeNow / 60} ч ${overtimeNow % 60} мин переработки" else "Переработки нет",
+                                                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                                                                color = if (overtimeNow > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                                                        }
+                                                    }
+                  }
+"progress" -> {
+                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                                                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                                                Text("Прогресс месяца", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                                                Text("${monthShifts.size} смен", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                                                Text("${minutes / 60} ч ${minutes % 60} мин отработано", style = MaterialTheme.typography.bodyMedium)
+                                                                LinearProgressIndicator(progress = monthProgress, modifier = Modifier.fillMaxWidth().height(7.dp), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
+                                                                Text("Прошло ${(monthProgress * 100).toInt()}% календарного месяца", style = MaterialTheme.typography.labelSmall)
+                                                            }
+                                                            Spacer(Modifier.width(12.dp))
+                                                            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(82.dp)) {
+                                                                CircularProgressIndicator(progress = monthProgress, modifier = Modifier.fillMaxSize(), strokeWidth = 8.dp, color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
+                                                                Text("${(monthProgress * 100).toInt()}%", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                                            }
+                                                        }
+                                                    }
+                  }
+                          }
+                      }
+                  }
+              }
                               }
                           } else if (page == 1) {
                               val cardColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE)
@@ -558,64 +644,82 @@ jobs:
                                   var drag = 0f
                                   detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
                               }, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
-                                      Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                          Text("Почасовая оплата", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                          Text("Текущая ставка", style = MaterialTheme.typography.bodyMedium)
-                                          Text("$currencySymbol${"%.2f".format(Locale.US, hourlyRate)} / час", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
-                                          Text("Новая ставка будет использоваться для новых смен. Для прошлых смен можно сохранить прежние значения или обновить ставку за последние 30 дней.")
-                                          Button(onClick = { showRateEditor = true }, shape = RoundedCornerShape(16.dp)) { Text("Изменить ставку") }
-                                      }
-                                  }
-                                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
-                                      Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                          Text("Расчёт переработки", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                          Text("Выберите правило расчёта сверхурочных часов.")
-                                          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                              FilterChip(selected = overtimeMode == "shift", onClick = { overtimeMode = "shift"; scope.launch { activity.store.edit { it[overtimeModeKey] = "shift" } } }, label = { Text("За смену") })
-                                              FilterChip(selected = overtimeMode == "week", onClick = { overtimeMode = "week"; scope.launch { activity.store.edit { it[overtimeModeKey] = "week" } } }, label = { Text("За неделю") })
-                                          }
-                                          OutlinedTextField(
-                                              value = "%.1f".format(Locale.US, if (overtimeMode == "shift") dailyNormHours else weeklyNormHours),
-                                              onValueChange = { raw ->
-                                                  val value = raw.replace(',', '.').filter { it.isDigit() || it == '.' }.toDoubleOrNull()
-                                                  if (value != null && value in 0.5..168.0) {
-                                                      if (overtimeMode == "shift") { dailyNormHours = value; scope.launch { activity.store.edit { it[dailyNormKey] = value } } }
-                                                      else { weeklyNormHours = value; scope.launch { activity.store.edit { it[weeklyNormKey] = value } } }
-                                                  }
-                                              },
-                                              label = { Text(if (overtimeMode == "shift") "Норма часов за смену" else "Норма часов за неделю") },
-                                              singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-                                          )
-                                          Text("Начальные значения: 8 часов за смену и 40 часов за неделю. Можно изменить в любое время.", style = MaterialTheme.typography.bodySmall)
-                                      }
-                                  }
-                                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
-                                      Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                          Text("Валюта", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                          Text("Выберите валюту отображения заработка и почасовой ставки.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                                          Text(listOf("EUR" to "Евро (€)", "USD" to "Доллар США ($)", "GBP" to "Фунт (£)", "PLN" to "Злотый (zł)", "SEK" to "Шведская крона (kr)", "NOK" to "Норвежская крона (kr)", "DKK" to "Датская крона (kr)", "CHF" to "Швейцарский франк (CHF)", "JPY" to "Японская иена (¥)", "CAD" to "Канадский доллар (C$)", "AUD" to "Австралийский доллар (A$)", "RUB" to "Российский рубль (₽)").first { it.first == currency }.second, color = MaterialTheme.colorScheme.onSurface)
-                                          Button(onClick = { showCurrencyPicker = true }, shape = RoundedCornerShape(16.dp)) { Text("Выбрать валюту") }
-                                      }
-                                  }
-                                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
-                                      Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                          Text("Оформление", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                          Text("Выберите тему приложения.", color = MaterialTheme.colorScheme.onSurface)
-                                          listOf("system" to "Как на устройстве", "light" to "Светлая", "dark" to "Тёмная").forEach { (mode, label) ->
-                                              Row(Modifier.fillMaxWidth().clickable {
-                                                  themeMode = mode
-                                                  scope.launch { activity.store.edit { it[themeKey] = mode } }
-                                              }, verticalAlignment = Alignment.CenterVertically) {
-                                                  RadioButton(selected = themeMode == mode, onClick = {
-                                                      themeMode = mode
-                                                      scope.launch { activity.store.edit { it[themeKey] = mode } }
-                                                  })
-                                                  Text(label, color = MaterialTheme.colorScheme.onSurface)
-                                              }
-                                          }
-                                      }
-                                  }
+                                  settingsOrder.forEach { cardId ->
+                  key(cardId) {
+                      ReorderableCard(id = cardId, order = settingsOrder, onOrderChange = { newOrder ->
+                          saveSettingsOrder(newOrder)
+                      }) {
+                          when (cardId) {
+"rate" -> {
+                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
+                                                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                            Text("Почасовая оплата", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                                            Text("Текущая ставка", style = MaterialTheme.typography.bodyMedium)
+                                                            Text("$currencySymbol${"%.2f".format(Locale.US, hourlyRate)} / час", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+                                                            Text("Новая ставка будет использоваться для новых смен. Для прошлых смен можно сохранить прежние значения или обновить ставку за последние 30 дней.")
+                                                            Button(onClick = { showRateEditor = true }, shape = RoundedCornerShape(16.dp)) { Text("Изменить ставку") }
+                                                        }
+                                                    }
+                  }
+"overtime" -> {
+                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
+                                                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                            Text("Расчёт переработки", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                                            Text("Выберите правило расчёта сверхурочных часов.")
+                                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                                FilterChip(selected = overtimeMode == "shift", onClick = { overtimeMode = "shift"; scope.launch { activity.store.edit { it[overtimeModeKey] = "shift" } } }, label = { Text("За смену") })
+                                                                FilterChip(selected = overtimeMode == "week", onClick = { overtimeMode = "week"; scope.launch { activity.store.edit { it[overtimeModeKey] = "week" } } }, label = { Text("За неделю") })
+                                                            }
+                                                            OutlinedTextField(
+                                                                value = "%.1f".format(Locale.US, if (overtimeMode == "shift") dailyNormHours else weeklyNormHours),
+                                                                onValueChange = { raw ->
+                                                                    val value = raw.replace(',', '.').filter { it.isDigit() || it == '.' }.toDoubleOrNull()
+                                                                    if (value != null && value in 0.5..168.0) {
+                                                                        if (overtimeMode == "shift") { dailyNormHours = value; scope.launch { activity.store.edit { it[dailyNormKey] = value } } }
+                                                                        else { weeklyNormHours = value; scope.launch { activity.store.edit { it[weeklyNormKey] = value } } }
+                                                                    }
+                                                                },
+                                                                label = { Text(if (overtimeMode == "shift") "Норма часов за смену" else "Норма часов за неделю") },
+                                                                singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                                                            )
+                                                            Text("Начальные значения: 8 часов за смену и 40 часов за неделю. Можно изменить в любое время.", style = MaterialTheme.typography.bodySmall)
+                                                        }
+                                                    }
+                  }
+"currency" -> {
+                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
+                                                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                            Text("Валюта", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                                            Text("Выберите валюту отображения заработка и почасовой ставки.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                                                            Text(listOf("EUR" to "Евро (€)", "USD" to "Доллар США ($)", "GBP" to "Фунт (£)", "PLN" to "Злотый (zł)", "SEK" to "Шведская крона (kr)", "NOK" to "Норвежская крона (kr)", "DKK" to "Датская крона (kr)", "CHF" to "Швейцарский франк (CHF)", "JPY" to "Японская иена (¥)", "CAD" to "Канадский доллар (C$)", "AUD" to "Австралийский доллар (A$)", "RUB" to "Российский рубль (₽)").first { it.first == currency }.second, color = MaterialTheme.colorScheme.onSurface)
+                                                            Button(onClick = { showCurrencyPicker = true }, shape = RoundedCornerShape(16.dp)) { Text("Выбрать валюту") }
+                                                        }
+                                                    }
+                  }
+"theme" -> {
+                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
+                                                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                            Text("Оформление", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                                            Text("Выберите тему приложения.", color = MaterialTheme.colorScheme.onSurface)
+                                                            listOf("system" to "Как на устройстве", "light" to "Светлая", "dark" to "Тёмная").forEach { (mode, label) ->
+                                                                Row(Modifier.fillMaxWidth().clickable {
+                                                                    themeMode = mode
+                                                                    scope.launch { activity.store.edit { it[themeKey] = mode } }
+                                                                }, verticalAlignment = Alignment.CenterVertically) {
+                                                                    RadioButton(selected = themeMode == mode, onClick = {
+                                                                        themeMode = mode
+                                                                        scope.launch { activity.store.edit { it[themeKey] = mode } }
+                                                                    })
+                                                                    Text(label, color = MaterialTheme.colorScheme.onSurface)
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                  }
+                          }
+                      }
+                  }
+              }
                               }
 
                           }
