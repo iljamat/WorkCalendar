@@ -62,6 +62,7 @@ jobs:
               implementation("androidx.compose.ui:ui")
               implementation("androidx.compose.ui:ui-tooling-preview")
               implementation("androidx.compose.material3:material3")
+              implementation("androidx.compose.animation:animation")
               implementation("androidx.compose.material:material-icons-extended")
               implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
               implementation("androidx.datastore:datastore-preferences:1.1.1")
@@ -96,6 +97,13 @@ jobs:
           import androidx.activity.ComponentActivity
           import androidx.activity.compose.setContent
           import androidx.compose.foundation.clickable
+          import androidx.compose.animation.AnimatedContent
+          import androidx.compose.animation.fadeIn
+          import androidx.compose.animation.fadeOut
+          import androidx.compose.animation.slideInHorizontally
+          import androidx.compose.animation.slideOutHorizontally
+          import androidx.compose.animation.togetherWith
+          import androidx.compose.animation.core.tween
           import androidx.compose.foundation.gestures.detectHorizontalDragGestures
           import androidx.compose.foundation.verticalScroll
           import androidx.compose.foundation.rememberScrollState
@@ -293,7 +301,25 @@ jobs:
                                   }
                               }
                           }
-                          if (tab == 0) {
+                          AnimatedContent(
+                              targetState = tab,
+                              modifier = Modifier.fillMaxSize(),
+                              transitionSpec = {
+                                  if (targetState > initialState) {
+                                      (slideInHorizontally(initialOffsetX = { it / 3 }, animationSpec = tween(260)) +
+                                          fadeIn(animationSpec = tween(260))) togetherWith
+                                          (slideOutHorizontally(targetOffsetX = { -it / 4 }, animationSpec = tween(200)) +
+                                              fadeOut(animationSpec = tween(180)))
+                                  } else {
+                                      (slideInHorizontally(initialOffsetX = { -it / 3 }, animationSpec = tween(260)) +
+                                          fadeIn(animationSpec = tween(260))) togetherWith
+                                          (slideOutHorizontally(targetOffsetX = { it / 4 }, animationSpec = tween(200)) +
+                                              fadeOut(animationSpec = tween(180)))
+                                  }
+                              },
+                              label = "CalendarSettingsTransition"
+                          ) { page ->
+                          if (page == 0) {
                               Column(Modifier.fillMaxSize().padding(16.dp).pointerInput(tab) {
                                   var drag = 0f
                                   detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = 1; drag = 0f })
@@ -414,6 +440,7 @@ jobs:
                                       }
                                   }
                               }
+                          }
                           }
                       }
                       }
