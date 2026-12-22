@@ -316,7 +316,30 @@ jobs:
               "Как применить новую ставку?" to mapOf("lv" to "Kā lietot jauno likmi?", "en" to "How should the new rate be applied?"),
               "Сохранить старые ставки в прошлых сменах" to mapOf("lv" to "Saglabāt iepriekšējās likmes vecajās maiņās", "en" to "Keep old rates for past shifts"),
               "Заменить ставку за последние 30 дней" to mapOf("lv" to "Aizstāt likmi pēdējām 30 dienām", "en" to "Replace rate for the last 30 days"),
-              "Повторить начальную настройку" to mapOf("lv" to "Atkārtot sākotnējo iestatīšanu", "en" to "Restart setup")
+              "Повторить начальную настройку" to mapOf("lv" to "Atkārtot sākotnējo iestatīšanu", "en" to "Restart setup"),
+
+              "Добро пожаловать, " to mapOf("lv" to "Laipni lūdzam, ", "en" to "Welcome, "),
+              "Предыдущий месяц" to mapOf("lv" to "Iepriekšējais mēnesis", "en" to "Previous month"),
+              "Следующий месяц" to mapOf("lv" to "Nākamais mēnesis", "en" to "Next month"),
+              "Пн" to mapOf("lv" to "Pr", "en" to "Mon"),
+              "Вт" to mapOf("lv" to "Ot", "en" to "Tue"),
+              "Ср" to mapOf("lv" to "Tr", "en" to "Wed"),
+              "Чт" to mapOf("lv" to "Ce", "en" to "Thu"),
+              "Пт" to mapOf("lv" to "Pk", "en" to "Fri"),
+              "Сб" to mapOf("lv" to "Se", "en" to "Sat"),
+              "Вс" to mapOf("lv" to "Sv", "en" to "Sun"),
+              "Как в системе" to mapOf("lv" to "Kā ierīcē", "en" to "System default"),
+              "Русский" to mapOf("lv" to "Krievu", "en" to "Russian"),
+              "Язык" to mapOf("lv" to "Valoda", "en" to "Language"),
+              "Ставка" to mapOf("lv" to "Likme", "en" to "Rate"),
+              "Тип ставки" to mapOf("lv" to "Likmes veids", "en" to "Rate type"),
+              "Нетто" to mapOf("lv" to "Neto", "en" to "Net"),
+              "Брутто" to mapOf("lv" to "Bruto", "en" to "Gross"),
+              "Отработано" to mapOf("lv" to "Nostrādāts", "en" to "Worked"),
+              "Переработка" to mapOf("lv" to "Virsstundas", "en" to "Overtime"),
+              "Норма" to mapOf("lv" to "Norma", "en" to "Target"),
+              "за смену" to mapOf("lv" to "maiņā", "en" to "per shift"),
+              "за неделю" to mapOf("lv" to "nedēļā", "en" to "per week")
           )
           private fun resolvedLanguage(choice: String): String =
               if (choice != "system") choice else when (Locale.getDefault().language.lowercase(Locale.ROOT)) {
@@ -1002,6 +1025,19 @@ jobs:
                       }
                   }
               }
+                                  Spacer(Modifier.height(20.dp))
+                                  Text(
+                                      "WorkCalendar • " + runCatching {
+                                          androidx.compose.ui.platform.LocalContext.current.packageManager
+                                              .getPackageInfo(androidx.compose.ui.platform.LocalContext.current.packageName, 0).versionName
+                                      }.getOrNull().orEmpty(),
+                                      modifier = Modifier.fillMaxWidth().padding(bottom = 26.dp),
+                                      textAlign = TextAlign.Center,
+                                      style = MaterialTheme.typography.labelSmall,
+                                      color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                  )
+                                  Spacer(Modifier.height(110.dp))
+
                               }
 
                           }
@@ -1048,11 +1084,11 @@ jobs:
                                       Text(overtimeMonth.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())).replaceFirstChar { it.uppercase() }, fontWeight = FontWeight.Bold)
                                       IconButton(onClick = { overtimeMonth = overtimeMonth.plusMonths(1) }) { Icon(Icons.Default.ArrowForward, contentDescription = tr("Следующий месяц")) }
                                   }
-                                  Text("Отработано: ${worked / 60} ч ${worked % 60} мин", style = MaterialTheme.typography.titleMedium)
-                                  Text(if (overtime > 0) "Переработка: ${overtime / 60} ч ${overtime % 60} мин" else tr("Переработки нет"),
+                                  Text("${tr("Отработано")}: ${worked / 60} ч ${worked % 60} мин", style = MaterialTheme.typography.titleMedium)
+                                  Text(if (overtime > 0) "${tr("Переработка")}: ${overtime / 60} ч ${overtime % 60} мин" else tr("Переработки нет"),
                                       style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                                       color = if (overtime > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-                                  Text(if (overtimeMode == "shift") "Норма: $dailyNormHours ч за смену" else "Норма: $weeklyNormHours ч за неделю", style = MaterialTheme.typography.bodySmall)
+                                  Text(if (overtimeMode == "shift") "${tr("Норма")}: $dailyNormHours ч ${tr("за смену")}" else "${tr("Норма")}: $weeklyNormHours ч ${tr("за неделю")}", style = MaterialTheme.typography.bodySmall)
                               }
                           },
                           confirmButton = { TextButton(onClick = { showOvertimeDetails = false }) { Text(tr("Закрыть")) } }
@@ -1124,7 +1160,7 @@ jobs:
                           listOf("system" to "Как в системе", "lv" to "Latviešu", "en" to "English", "ru" to "Русский").forEach { item ->
                               Row(Modifier.fillMaxWidth().clickable { onSelect(item.first) }, verticalAlignment = Alignment.CenterVertically) {
                                   RadioButton(selected == item.first, onClick = { onSelect(item.first) })
-                                  Text(item.second)
+                                  Text(tr(item.second))
                               }
                           }
                       }
