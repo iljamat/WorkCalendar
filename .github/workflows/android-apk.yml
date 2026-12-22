@@ -125,6 +125,9 @@ jobs:
           import androidx.compose.material.icons.filled.Edit
           import androidx.compose.material.icons.filled.Settings
           import androidx.compose.material.icons.filled.CalendarMonth
+          import androidx.compose.material.icons.filled.Home
+          import androidx.compose.animation.core.animateDpAsState
+          import androidx.compose.ui.draw.offset
           import androidx.compose.material.icons.filled.Palette
           import androidx.compose.foundation.isSystemInDarkTheme
           import androidx.compose.material3.*
@@ -273,19 +276,27 @@ jobs:
                           Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)) {
                               Surface(
                                   modifier = Modifier.fillMaxWidth(),
-                                  color = if (dark) Color(0xF21A2A42) else Color(0xF2F8FAFE),
-                                  shape = RoundedCornerShape(30.dp),
+                                  color = if (dark) Color(0xE61A1D27) else Color(0xE6F8FAFE),
+                                  shape = RoundedCornerShape(40.dp),
                                   border = cardNavBorder(dark),
-                                  shadowElevation = 14.dp
+                                  shadowElevation = 18.dp
                               ) {
-                                  Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 22.dp, vertical = 9.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                                      Column(Modifier.weight(1f).clickable { tab = 0 }.padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                          Icon(Icons.Default.CalendarMonth, contentDescription = "Календарь", tint = if (tab == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                                          Text("Календарь", style = MaterialTheme.typography.labelSmall, color = if (tab == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                                      }
-                                      Column(Modifier.weight(1f).clickable { tab = 1 }.padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                          Icon(Icons.Default.Settings, contentDescription = "Настройки", tint = if (tab == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                                          Text("Настройки", style = MaterialTheme.typography.labelSmall, color = if (tab == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                  BoxWithConstraints(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 7.dp)) {
+                                      val itemWidth = maxWidth / 3
+                                      val indicatorOffset by animateDpAsState(targetValue = itemWidth * tab, animationSpec = tween(280), label = "NavigationIndicator")
+                                      Surface(
+                                          modifier = Modifier.offset(x = indicatorOffset).width(itemWidth).height(64.dp),
+                                          color = if (dark) Color(0xFF41434B) else MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                                          shape = RoundedCornerShape(34.dp)
+                                      ) {}
+                                      Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                          listOf(Icons.Default.Home, Icons.Default.CalendarMonth, Icons.Default.Settings).forEachIndexed { index, icon ->
+                                              Box(Modifier.weight(1f).height(64.dp).clickable { tab = index }, contentAlignment = Alignment.Center) {
+                                                  Icon(icon, contentDescription = listOf("Главная", "Календарь", "Настройки")[index],
+                                                      modifier = Modifier.size(29.dp),
+                                                      tint = if (tab == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                              }
+                                          }
                                       }
                                   }
                               }
@@ -321,17 +332,14 @@ jobs:
                               val cardBorder = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.18f) else Color(0xFFD8E2F0))
                               Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp).pointerInput(tab) {
                                   var drag = 0f
-                                  detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = 1; drag = 0f })
-                              }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                  detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
+                              }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                   Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
-                                      Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
+                                      Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
                                           Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault())).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                           Text("Добро пожаловать!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                                          Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                                              IconButton(onClick = { month = month.minusMonths(1) }) { Icon(Icons.Default.ArrowBack, contentDescription = "Предыдущий месяц") }
-                                              Text(month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                              IconButton(onClick = { month = month.plusMonths(1) }) { Icon(Icons.Default.ArrowForward, contentDescription = "Следующий месяц") }
-                                          }
+                                          Spacer(Modifier.height(8.dp))
+                                          Text(month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                       }
                                   }
                                   Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
@@ -353,15 +361,34 @@ jobs:
                                               Text("Прогресс месяца", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                               Text("${monthShifts.size} смен", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                                               Text("${minutes / 60} ч ${minutes % 60} мин отработано", style = MaterialTheme.typography.bodyMedium)
-                                              Spacer(Modifier.height(3.dp))
                                               LinearProgressIndicator(progress = monthProgress, modifier = Modifier.fillMaxWidth().height(7.dp), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
-                                              Text(if (month == YearMonth.now()) "Прошло ${(monthProgress * 100).toInt()}% календарного месяца" else "Итоги выбранного месяца", style = MaterialTheme.typography.labelSmall)
+                                              Text("Прошло ${(monthProgress * 100).toInt()}% календарного месяца", style = MaterialTheme.typography.labelSmall)
                                           }
                                           Spacer(Modifier.width(12.dp))
                                           Box(contentAlignment = Alignment.Center, modifier = Modifier.size(82.dp)) {
                                               CircularProgressIndicator(progress = monthProgress, modifier = Modifier.fillMaxSize(), strokeWidth = 8.dp, color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
                                               Text("${(monthProgress * 100).toInt()}%", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                           }
+                                      }
+                                  }
+                                  Button(onClick = { tab = 1 }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(18.dp)) {
+                                      Icon(Icons.Default.CalendarMonth, contentDescription = null)
+                                      Spacer(Modifier.width(8.dp))
+                                      Text("Открыть календарь")
+                                  }
+                              }
+                          } else if (page == 1) {
+                              val cardColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE)
+                              val cardBorder = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.18f) else Color(0xFFD8E2F0))
+                              Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp).pointerInput(tab) {
+                                  var drag = 0f
+                                  detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
+                              }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                                      Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                          IconButton(onClick = { month = month.minusMonths(1) }) { Icon(Icons.Default.ArrowBack, contentDescription = "Предыдущий месяц") }
+                                          Text(month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                          IconButton(onClick = { month = month.plusMonths(1) }) { Icon(Icons.Default.ArrowForward, contentDescription = "Следующий месяц") }
                                       }
                                   }
                                   Card(Modifier.fillMaxWidth().weight(1f), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
@@ -411,7 +438,7 @@ jobs:
                           } else {
                               Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()).pointerInput(tab) {
                                   var drag = 0f
-                                  detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = 0; drag = 0f })
+                                  detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
                               }, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                                   Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
                                       Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -449,6 +476,7 @@ jobs:
                                       }
                                   }
                               }
+
                           }
                           }
                       }
