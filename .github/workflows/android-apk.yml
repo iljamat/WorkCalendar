@@ -96,6 +96,9 @@ jobs:
           import androidx.activity.ComponentActivity
           import androidx.activity.compose.setContent
           import androidx.compose.foundation.clickable
+          import androidx.compose.foundation.background
+          import androidx.compose.foundation.border
+          import androidx.compose.foundation.BorderStroke
           import androidx.compose.foundation.layout.*
           import androidx.compose.foundation.lazy.grid.GridCells
           import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -110,6 +113,8 @@ jobs:
           import androidx.compose.material3.*
           import androidx.compose.runtime.*
           import androidx.compose.ui.Alignment
+          import androidx.compose.ui.graphics.Brush
+          import androidx.compose.ui.graphics.Color
           import androidx.compose.ui.Modifier
           import androidx.compose.ui.text.font.FontWeight
           import androidx.compose.ui.text.input.KeyboardType
@@ -206,8 +211,33 @@ jobs:
                   scope.launch { activity.store.edit { it[rateKey] = value } }
               }
 
-              MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+              val glassScheme = if (dark) {
+                  darkColorScheme(
+                      primary = Color(0xFF9CCBFF),
+                      background = Color(0xFF0B1424),
+                      surface = Color(0xD91C2B42),
+                      surfaceVariant = Color(0xAA30445F),
+                      onSurface = Color(0xFFF2F6FF)
+                  )
+              } else {
+                  lightColorScheme(
+                      primary = Color(0xFF356BB5),
+                      background = Color(0xFFF0F5FC),
+                      surface = Color(0xDFFFFFFF),
+                      surfaceVariant = Color(0xBFFFFFFF),
+                      onSurface = Color(0xFF18263A)
+                  )
+              }
+
+              MaterialTheme(colorScheme = glassScheme) {
                   Scaffold(
+                      modifier = Modifier.fillMaxSize().background(
+                          Brush.linearGradient(
+                              if (dark) listOf(Color(0xFF0A1425), Color(0xFF182B45), Color(0xFF101A2D))
+                              else listOf(Color(0xFFE4EEFC), Color(0xFFF7FAFF), Color(0xFFDCE9FA))
+                          )
+                      ),
+                      containerColor = Color.Transparent,
                       topBar = {
                           TopAppBar(
                               title = { Text("WorkCalendar", fontWeight = FontWeight.Bold) },
@@ -215,21 +245,40 @@ jobs:
                                   TextButton(onClick = { dark = !dark }) {
                                       Text(if (dark) "☀" else "☾")
                                   }
-                              }
+                              },
+                              colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
                           )
                       },
                       floatingActionButton = {
-                          if (tab == 0) FloatingActionButton(onClick = {
-                              selected = LocalDate.now()
-                              editing = null
-                              showEditor = true
-                          }) { Icon(Icons.Default.Add, contentDescription = "Add shift") }
+                          if (tab == 0) FloatingActionButton(
+                              onClick = {
+                                  selected = LocalDate.now()
+                                  editing = null
+                                  showEditor = true
+                              },
+                              shape = RoundedCornerShape(20.dp),
+                              containerColor = MaterialTheme.colorScheme.primary,
+                              contentColor = Color.White,
+                              elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 10.dp)
+                          ) { Icon(Icons.Default.Add, contentDescription = "Add shift") }
                       }
                   ) { padding ->
                       Column(Modifier.fillMaxSize().padding(padding)) {
-                          TabRow(selectedTabIndex = tab) {
-                              Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Календарь") })
-                              Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Ставка") })
+                          Surface(
+                              modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                              shape = RoundedCornerShape(22.dp),
+                              color = MaterialTheme.colorScheme.surface,
+                              border = BorderStroke(1.dp, Color.White.copy(alpha = 0.62f)),
+                              shadowElevation = 10.dp
+                          ) {
+                              TabRow(
+                                  selectedTabIndex = tab,
+                                  containerColor = Color.Transparent,
+                                  divider = {}
+                              ) {
+                                  Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Календарь") })
+                                  Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Ставка") })
+                              }
                           }
                           if (tab == 0) {
                               Column(Modifier.fillMaxSize().padding(16.dp)) {
@@ -289,7 +338,13 @@ jobs:
                                   val monthShifts = shifts.filter { runCatching { YearMonth.from(LocalDate.parse(it.date)) == month }.getOrDefault(false) }
                                   val minutes = monthShifts.sumOf { it.paidMinutes() }
                                   val money = monthShifts.sumOf { it.earnings() }
-                                  Card(Modifier.fillMaxWidth()) {
+                                  Card(
+                                      modifier = Modifier.fillMaxWidth(),
+                                      shape = RoundedCornerShape(22.dp),
+                                      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                      border = BorderStroke(1.dp, Color.White.copy(alpha = 0.68f)),
+                                      elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                                  ) {
                                       Column(Modifier.padding(16.dp)) {
                                           Text("Итого за месяц", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                           Spacer(Modifier.height(6.dp))
