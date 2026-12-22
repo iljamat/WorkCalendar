@@ -395,68 +395,6 @@ jobs:
                                           }
                                       }
                                   }
-                          } else {
-                              Column(
-                                  Modifier.fillMaxSize().padding(16.dp),
-                                  verticalArrangement = Arrangement.spacedBy(14.dp)
-                              ) {
-                                  Card(
-                                      modifier = Modifier.fillMaxWidth(),
-                                      shape = RoundedCornerShape(26.dp),
-                                      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                      border = BorderStroke(1.dp, Color.White.copy(alpha = 0.68f)),
-                                      elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
-                                  ) {
-                                      Column(
-                                          Modifier.fillMaxWidth().padding(20.dp),
-                                          verticalArrangement = Arrangement.spacedBy(12.dp)
-                                      ) {
-                                          Row(verticalAlignment = Alignment.CenterVertically) {
-                                              Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                              Spacer(Modifier.width(10.dp))
-                                              Text("Оформление", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                          }
-                                          Text("Выберите тему приложения", style = MaterialTheme.typography.bodyMedium)
-                                          listOf(
-                                              Triple("light", "Светлая", "Всегда использовать светлую тему"),
-                                              Triple("dark", "Тёмная", "Всегда использовать тёмную тему"),
-                                              Triple("system", "Системная", "Следовать настройкам темы Android")
-                                          ).forEach { (value, label, description) ->
-                                              Surface(
-                                                  modifier = Modifier.fillMaxWidth().clickable {
-                                                      themeMode = value
-                                                      scope.launch { activity.store.edit { it[themeKey] = value } }
-                                                  },
-                                                  shape = RoundedCornerShape(16.dp),
-                                                  color = if (themeMode == value)
-                                                      MaterialTheme.colorScheme.primaryContainer
-                                                  else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                                                  border = if (themeMode == value)
-                                                      BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
-                                                  else null
-                                              ) {
-                                                  Row(
-                                                      Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                                                      verticalAlignment = Alignment.CenterVertically
-                                                  ) {
-                                                      RadioButton(selected = themeMode == value, onClick = {
-                                                          themeMode = value
-                                                          scope.launch { activity.store.edit { it[themeKey] = value } }
-                                                      })
-                                                      Column(Modifier.weight(1f)) {
-                                                          Text(label, fontWeight = FontWeight.SemiBold)
-                                                          Text(description, style = MaterialTheme.typography.bodySmall)
-                                                      }
-                                                  }
-                                              }
-                                          }
-                                          Text(
-                                              "Выбранная тема сохраняется автоматически.",
-                                              style = MaterialTheme.typography.bodySmall,
-                                              color = MaterialTheme.colorScheme.onSurfaceVariant
-                                          )
-                                      }
-                                  }
                               }
                           }
                       }
