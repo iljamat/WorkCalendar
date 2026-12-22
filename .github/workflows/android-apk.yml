@@ -153,6 +153,7 @@ jobs:
           import org.json.JSONObject
           import java.time.LocalDate
           import java.time.YearMonth
+          import java.time.temporal.TemporalAdjusters
           import java.time.format.DateTimeFormatter
           import java.util.Locale
 
@@ -169,6 +170,29 @@ jobs:
                   return (minutes - breakMinutes).coerceAtLeast(0)
               }
               fun earnings() = paidMinutes() / 60.0 * rate * multiplier
+          }
+
+          private fun overtimeMinutesForMonth(shifts: List<Shift>, month: YearMonth, mode: String, dailyNormHours: Double, weeklyNormHours: Double): Int {
+              val inMonth = shifts.filter { runCatching { YearMonth.from(LocalDate.parse(it.date)) == month }.getOrDefault(false) }
+              if (mode == "shift") return inMonth.sumOf { (it.paidMinutes() - (dailyNormHours * 60).toInt()).coerceAtLeast(0) }
+              val monthDates = inMonth.mapNotNull { runCatching { LocalDate.parse(it.date) }.getOrNull() }.toSet()
+              val weeks = shifts.mapNotNull { s ->
+                  val d = runCatching { LocalDate.parse(s.date) }.getOrNull() ?: return@mapNotNull null
+                  Triple(d.with(TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)), s, d)
+              }.filter { (monday, _, _) -> (0..6).any { monday.plusDays(it.toLong()) in monthDates } }.groupBy { it.first }
+              var total = 0
+              weeks.values.forEach { entries ->
+                  var cumulative = 0
+                  entries.sortedBy { it.third }.forEach { (_, shift, date) ->
+                      val before = cumulative
+                      cumulative += shift.paidMinutes()
+                      if (YearMonth.from(date) == month) {
+                          val norm = (weeklyNormHours * 60).toInt()
+                          total += (cumulative - norm).coerceAtLeast(0) - (before - norm).coerceAtLeast(0)
+                      }
+                  }
+              }
+              return total
           }
 
           class MainActivity : ComponentActivity() {
@@ -201,12 +225,23 @@ jobs:
               var tab by remember { mutableIntStateOf(0) }
               var showRateEditor by remember { mutableStateOf(false) }
               var showCurrencyPicker by remember { mutableStateOf(false) }
+              var showOvertimeDetails by remember { mutableStateOf(false) }
+              var overtimeMonth by remember { mutableStateOf(YearMonth.now()) }
+              val overtimeModeKey = stringPreferencesKey("overtime_mode")
+              val dailyNormKey = doublePreferencesKey("daily_norm_hours")
+              val weeklyNormKey = doublePreferencesKey("weekly_norm_hours")
+              var overtimeMode by remember { mutableStateOf("shift") }
+              var dailyNormHours by remember { mutableDoubleStateOf(8.0) }
+              var weeklyNormHours by remember { mutableDoubleStateOf(40.0) }
 
               LaunchedEffect(Unit) {
                   val prefs = activity.store.data.first()
                   hourlyRate = prefs[rateKey] ?: 12.0
                   themeMode = prefs[themeKey] ?: "system"
                   currency = prefs[currencyKey] ?: "EUR"
+                  overtimeMode = prefs[overtimeModeKey] ?: "shift"
+                  dailyNormHours = prefs[dailyNormKey] ?: 8.0
+                  weeklyNormHours = prefs[weeklyNormKey] ?: 40.0
                   val raw = prefs[key] ?: "[]"
                   shifts = runCatching {
                       val arr = JSONArray(raw)
@@ -377,6 +412,19 @@ jobs:
                                           }
                                       }
                                   }
+                                  val overtimeNow = overtimeMinutesForMonth(shifts, month, overtimeMode, dailyNormHours, weeklyNormHours)
+                                  Card(Modifier.fillMaxWidth().clickable { overtimeMonth = month; showOvertimeDetails = true }, shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                                      Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                          Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                              Text("Переработка за месяц", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                              Icon(Icons.Default.ArrowForward, contentDescription = "Подробнее", tint = MaterialTheme.colorScheme.primary)
+                                          }
+                                          Text("${monthShifts.sumOf { it.paidMinutes() } / 60} ч ${monthShifts.sumOf { it.paidMinutes() } % 60} мин отработано")
+                                          Text(if (overtimeNow > 0) "${overtimeNow / 60} ч ${overtimeNow % 60} мин переработки" else "Переработки нет",
+                                              style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                                              color = if (overtimeNow > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                                      }
+                                  }
                                   Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
                                       Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                           Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -476,6 +524,29 @@ jobs:
                                   }
                                   Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
                                       Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                          Text("Расчёт переработки", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                          Text("Выберите правило расчёта сверхурочных часов.")
+                                          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                              FilterChip(selected = overtimeMode == "shift", onClick = { overtimeMode = "shift"; scope.launch { activity.store.edit { it[overtimeModeKey] = "shift" } } }, label = { Text("За смену") })
+                                              FilterChip(selected = overtimeMode == "week", onClick = { overtimeMode = "week"; scope.launch { activity.store.edit { it[overtimeModeKey] = "week" } } }, label = { Text("За неделю") })
+                                          }
+                                          OutlinedTextField(
+                                              value = "%.1f".format(Locale.US, if (overtimeMode == "shift") dailyNormHours else weeklyNormHours),
+                                              onValueChange = { raw ->
+                                                  val value = raw.replace(',', '.').filter { it.isDigit() || it == '.' }.toDoubleOrNull()
+                                                  if (value != null && value in 0.5..168.0) {
+                                                      if (overtimeMode == "shift") { dailyNormHours = value; scope.launch { activity.store.edit { it[dailyNormKey] = value } } }
+                                                      else { weeklyNormHours = value; scope.launch { activity.store.edit { it[weeklyNormKey] = value } } }
+                                                  }
+                                              },
+                                              label = { Text(if (overtimeMode == "shift") "Норма часов за смену" else "Норма часов за неделю") },
+                                              singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                                          )
+                                          Text("Начальные значения: 8 часов за смену и 40 часов за неделю. Можно изменить в любое время.", style = MaterialTheme.typography.bodySmall)
+                                      }
+                                  }
+                                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
+                                      Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                           Text("Валюта", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                           Text("Выберите валюту отображения заработка и почасовой ставки.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                                           Text(listOf("EUR" to "Евро (€)", "USD" to "Доллар США ($)", "GBP" to "Фунт (£)", "PLN" to "Злотый (zł)", "SEK" to "Шведская крона (kr)", "NOK" to "Норвежская крона (kr)", "DKK" to "Датская крона (kr)", "CHF" to "Швейцарский франк (CHF)", "JPY" to "Японская иена (¥)", "CAD" to "Канадский доллар (C$)", "AUD" to "Австралийский доллар (A$)", "RUB" to "Российский рубль (₽)").first { it.first == currency }.second, color = MaterialTheme.colorScheme.onSurface)
@@ -521,6 +592,32 @@ jobs:
                               editing?.let { save(shifts.filterNot { s -> s.date == it.date }) }
                               showEditor = false
                           }
+                      )
+                  }
+                  if (showOvertimeDetails) {
+                      val monthShifts = shifts.filter { runCatching { YearMonth.from(LocalDate.parse(it.date)) == overtimeMonth }.getOrDefault(false) }
+                      val worked = monthShifts.sumOf { it.paidMinutes() }
+                      val overtime = overtimeMinutesForMonth(shifts, overtimeMonth, overtimeMode, dailyNormHours, weeklyNormHours)
+                      AlertDialog(
+                          onDismissRequest = { showOvertimeDetails = false },
+                          shape = RoundedCornerShape(26.dp),
+                          containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE),
+                          title = { Text("Переработка за месяц") },
+                          text = {
+                              Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                  Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                      IconButton(onClick = { overtimeMonth = overtimeMonth.minusMonths(1) }) { Icon(Icons.Default.ArrowBack, contentDescription = "Предыдущий месяц") }
+                                      Text(overtimeMonth.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())).replaceFirstChar { it.uppercase() }, fontWeight = FontWeight.Bold)
+                                      IconButton(onClick = { overtimeMonth = overtimeMonth.plusMonths(1) }) { Icon(Icons.Default.ArrowForward, contentDescription = "Следующий месяц") }
+                                  }
+                                  Text("Отработано: ${worked / 60} ч ${worked % 60} мин", style = MaterialTheme.typography.titleMedium)
+                                  Text(if (overtime > 0) "Переработка: ${overtime / 60} ч ${overtime % 60} мин" else "Переработки нет",
+                                      style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                                      color = if (overtime > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                                  Text(if (overtimeMode == "shift") "Норма: $dailyNormHours ч за смену" else "Норма: $weeklyNormHours ч за неделю", style = MaterialTheme.typography.bodySmall)
+                              }
+                          },
+                          confirmButton = { TextButton(onClick = { showOvertimeDetails = false }) { Text("Закрыть") } }
                       )
                   }
                   if (showCurrencyPicker) {
