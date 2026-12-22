@@ -283,10 +283,11 @@ jobs:
                                   change.consume()
                                   dragDistance += amount.y
                                   if (kotlin.math.abs(dragDistance) >= threshold) {
-                                      val from = order.indexOf(id)
-                                      val to = (from + if (dragDistance > 0) 1 else -1).coerceIn(0, order.lastIndex)
+                                      val currentOrder = latestOrder.value
+                                      val from = currentOrder.indexOf(id)
+                                      val to = (from + if (dragDistance > 0) 1 else -1).coerceIn(0, currentOrder.lastIndex)
                                       if (from != to) {
-                                          val updated = order.toMutableList()
+                                          val updated = currentOrder.toMutableList()
                                           val item = updated.removeAt(from)
                                           updated.add(to, item)
                                           latestOnOrderChange.value(updated)
