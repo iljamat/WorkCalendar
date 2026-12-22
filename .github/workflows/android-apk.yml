@@ -432,7 +432,7 @@ jobs:
                   appLanguage = prefs[languageKey] ?: "system"
                   userName = prefs[userNameKey] ?: ""
                   rateType = prefs[rateTypeKey] ?: "net"
-                  onboardingCompleted = prefs[onboardingDoneKey] ?: false
+                  onboardingCompleted = prefs[onboardingDoneKey] ?: (prefs.contains(themeKey) || prefs.contains(currencyKey) || prefs.contains(homeOrderKey) || prefs.contains(settingsOrderKey) || prefs.contains(key) || prefs.contains(rateKey))
                   activeShift = runCatching { prefs[activeShiftKey]?.let { raw -> val o = JSONObject(raw); ActiveShift(o.getLong("startMillis"), o.getString("date"), o.getString("start"), o.optLong("breakStartMillis", 0L), o.optLong("breakTotalMillis", 0L), o.optDouble("rate", prefs[rateKey] ?: 12.0)) } }.getOrNull()
                   themeMode = prefs[themeKey] ?: "system"
                   currency = prefs[currencyKey] ?: "EUR"
@@ -657,7 +657,7 @@ jobs:
                   Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
                                                         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
                                                             Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault())).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                                                            Text("Добро пожаловать!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                                            Text(if (userName.isBlank()) "Добро пожаловать!" else "Добро пожаловать, " + userName + "!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                                                             Spacer(Modifier.height(8.dp))
                                                             Text(month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                                         }
