@@ -1110,7 +1110,6 @@ jobs:
                   }
                   }
               }
-          }
 
           @Composable
           private fun TimeInput(label: String, value: String, onValueChange: (String) -> Unit) {
