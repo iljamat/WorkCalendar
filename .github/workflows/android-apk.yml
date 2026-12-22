@@ -157,6 +157,10 @@ jobs:
           import androidx.compose.foundation.gestures.detectHorizontalDragGestures
           import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
           import androidx.compose.ui.input.pointer.pointerInput
+          import androidx.compose.ui.onSizeChanged
+          import androidx.compose.ui.draw.graphicsLayer
+          import androidx.compose.ui.zIndex
+          import androidx.compose.ui.unit.IntOffset
           import androidx.compose.ui.hapticfeedback.HapticFeedbackType
           import androidx.compose.ui.platform.LocalHapticFeedback
           import androidx.compose.foundation.verticalScroll
@@ -268,35 +272,75 @@ jobs:
               val haptics = LocalHapticFeedback.current
               val latestOrder = rememberUpdatedState(order)
               val latestOnOrderChange = rememberUpdatedState(onOrderChange)
-              var dragDistance by remember(id) { mutableFloatStateOf(0f) }
               val density = androidx.compose.ui.platform.LocalDensity.current
-              val threshold = with(density) { 76.dp.toPx() }
+              val step = with(density) { 76.dp.toPx() }
+              var dragOffset by remember(id) { mutableFloatStateOf(0f) }
+              var itemHeight by remember(id) { mutableFloatStateOf(step) }
+              var dragging by remember(id) { mutableStateOf(false) }
+              val scale by androidx.compose.animation.core.animateFloatAsState(
+                  targetValue = if (dragging) 1.035f else 1f,
+                  animationSpec = androidx.compose.animation.core.spring(
+                      dampingRatio = 0.72f,
+                      stiffness = 420f
+                  ),
+                  label = "cardDragScale"
+              )
+              val lift by androidx.compose.animation.core.animateFloatAsState(
+                  targetValue = if (dragging) 18f else 0f,
+                  animationSpec = androidx.compose.animation.core.spring(
+                      dampingRatio = 0.78f,
+                      stiffness = 380f
+                  ),
+                  label = "cardDragLift"
+              )
               Box(
                   Modifier.fillMaxWidth()
+                      .onSizeChanged { itemHeight = it.height.toFloat() }
+                      .zIndex(if (dragging) 1f else 0f)
+                      .offset { androidx.compose.ui.unit.IntOffset(0, dragOffset.toInt()) }
+                      .graphicsLayer {
+                          scaleX = scale
+                          scaleY = scale
+                          shadowElevation = lift
+                          shape = RoundedCornerShape(26.dp)
+                          clip = false
+                      }
                       .pointerInput(id) {
                           detectDragGesturesAfterLongPress(
                               onDragStart = {
-                                  dragDistance = 0f
+                                  dragOffset = 0f
+                                  dragging = true
                                   haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                               },
                               onDrag = { change, amount ->
                                   change.consume()
-                                  dragDistance += amount.y
-                                  if (kotlin.math.abs(dragDistance) >= threshold) {
-                                      val currentOrder = latestOrder.value
-                                      val from = currentOrder.indexOf(id)
-                                      val to = (from + if (dragDistance > 0) 1 else -1).coerceIn(0, currentOrder.lastIndex)
-                                      if (from != to) {
-                                          val updated = currentOrder.toMutableList()
-                                          val item = updated.removeAt(from)
-                                          updated.add(to, item)
-                                          latestOnOrderChange.value(updated)
+                                  dragOffset += amount.y
+                                  var current = latestOrder.value
+                                  val moveStep = itemHeight + with(density) { 12.dp.toPx() }
+                                  while (kotlin.math.abs(dragOffset) >= moveStep) {
+                                      val from = current.indexOf(id)
+                                      val direction = if (dragOffset > 0) 1 else -1
+                                      val to = (from + direction).coerceIn(0, current.lastIndex)
+                                      if (from == to) {
+                                          dragOffset = dragOffset.coerceIn(-moveStep, moveStep)
+                                          break
                                       }
-                                      dragDistance = 0f
+                                      val updated = current.toMutableList()
+                                      val item = updated.removeAt(from)
+                                      updated.add(to, item)
+                                      current = updated
+                                      latestOnOrderChange.value(updated)
+                                      dragOffset -= direction * moveStep
                                   }
                               },
-                              onDragEnd = { dragDistance = 0f },
-                              onDragCancel = { dragDistance = 0f }
+                              onDragEnd = {
+                                  dragging = false
+                                  dragOffset = 0f
+                              },
+                              onDragCancel = {
+                                  dragging = false
+                                  dragOffset = 0f
+                              }
                           )
                       }
               ) { content() }
