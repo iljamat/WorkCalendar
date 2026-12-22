@@ -789,10 +789,10 @@ jobs:
                   "welcome" -> {
                   Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
                                                         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
-                                                            Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag(LocalAppLanguage.current))).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                                            Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag(LocalAppLanguage.current))).replaceFirstChar { it.uppercase(Locale.forLanguageTag(LocalAppLanguage.current)) }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                                             Text(if (userName.isBlank()) tr("Добро пожаловать!") else tr("Добро пожаловать, ") + userName + "!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                                                             Spacer(Modifier.height(8.dp))
-                                                            Text(month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.forLanguageTag(LocalAppLanguage.current))).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                                            Text(month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.forLanguageTag(LocalAppLanguage.current))).replaceFirstChar { it.uppercase(Locale.forLanguageTag(LocalAppLanguage.current)) }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                                         }
                                                     }
                   }
@@ -893,7 +893,7 @@ jobs:
                                   Card(Modifier.fillMaxWidth(0.94f), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
                                       Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                           IconButton(onClick = { month = month.minusMonths(1) }) { Icon(Icons.Default.ArrowBack, contentDescription = tr("Предыдущий месяц")) }
-                                          Text(month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                          Text(month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.forLanguageTag(LocalAppLanguage.current))).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                           IconButton(onClick = { month = month.plusMonths(1) }) { Icon(Icons.Default.ArrowForward, contentDescription = tr("Следующий месяц")) }
                                       }
                                   }
@@ -1091,7 +1091,7 @@ jobs:
                               Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                                   Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                       IconButton(onClick = { overtimeMonth = overtimeMonth.minusMonths(1) }) { Icon(Icons.Default.ArrowBack, contentDescription = tr("Предыдущий месяц")) }
-                                      Text(overtimeMonth.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.getDefault())).replaceFirstChar { it.uppercase() }, fontWeight = FontWeight.Bold)
+                                      Text(overtimeMonth.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.forLanguageTag(LocalAppLanguage.current))).replaceFirstChar { it.uppercase() }, fontWeight = FontWeight.Bold)
                                       IconButton(onClick = { overtimeMonth = overtimeMonth.plusMonths(1) }) { Icon(Icons.Default.ArrowForward, contentDescription = tr("Следующий месяц")) }
                                   }
                                   Text("${tr("Отработано")}: ${worked / 60} ч ${worked % 60} мин", style = MaterialTheme.typography.titleMedium)
