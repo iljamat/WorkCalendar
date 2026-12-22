@@ -325,13 +325,6 @@ jobs:
                   else -> "en"
               }
 
-          private fun resolvedLanguage(choice: String): String =
-              if (choice != "system") choice else when (Locale.getDefault().language.lowercase(Locale.ROOT)) {
-                  "lv" -> "lv"
-                  "ru" -> "ru"
-                  else -> "en"
-              }
-
           private fun languageName(code: String): String = when (code) {
               "system" -> "Как в системе"
               "lv" -> "Latviešu"
@@ -934,7 +927,7 @@ jobs:
                                                         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                                             Text(tr("Почасовая оплата"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                                             Text(tr("Текущая ставка"), style = MaterialTheme.typography.bodyMedium)
-                                                            Text("$currencySymbol${"%.2ftr(".format(Locale.US, hourlyRate)} / час"), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+                                                            Text("$currencySymbol${"%.2f".format(Locale.US, hourlyRate)} / час"), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
                                                             Text(tr("Новая ставка будет использоваться для новых смен. Для прошлых смен можно сохранить прежние значения или обновить ставку за последние 30 дней."))
                                                             Button(onClick = { showRateEditor = true }, shape = RoundedCornerShape(16.dp)) { Text(tr("Изменить ставку")) }
                                                         }
