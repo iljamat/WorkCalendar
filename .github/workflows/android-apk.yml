@@ -562,6 +562,7 @@ jobs:
                   dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } }
               )
           }
+          KOTLIN
       - name: Download Gradle
         run: |
           curl -L --fail -o gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
