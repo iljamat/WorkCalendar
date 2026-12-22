@@ -279,6 +279,7 @@ jobs:
                           ) { Icon(Icons.Default.Add, contentDescription = "Add shift") }
                       }
                   ) { padding ->
+                      CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
                       Column(Modifier.fillMaxSize().padding(padding)) {
                           Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), shape = RoundedCornerShape(22.dp),
                               color = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE),
@@ -337,7 +338,8 @@ jobs:
                                                           date == LocalDate.now() -> MaterialTheme.colorScheme.secondaryContainer
                                                           else -> MaterialTheme.colorScheme.surface
                                                       },
-                                                      shape = RoundedCornerShape(12.dp)
+                                                      shape = RoundedCornerShape(12.dp),
+                                                      contentColor = MaterialTheme.colorScheme.onSurface
                                                   ) {
                                                       Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                                           Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -356,7 +358,7 @@ jobs:
                                   Card(
                                       modifier = Modifier.fillMaxWidth(),
                                       shape = RoundedCornerShape(22.dp),
-                                      colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE)),
+                                      colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface),
                                       border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0)),
                                       elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
                                   ) {
@@ -376,7 +378,7 @@ jobs:
                                   var drag = 0f
                                   detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = 0; drag = 0f })
                               }, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE)), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
+                                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
                                       Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                           Text("Почасовая оплата", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                           Text("Текущая ставка", style = MaterialTheme.typography.bodyMedium)
@@ -413,6 +415,7 @@ jobs:
                                   }
                               }
                           }
+                      }
                       }
                   }
 
