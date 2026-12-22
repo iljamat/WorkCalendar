@@ -357,14 +357,31 @@ jobs:
                                   Text("Нажми на дату, чтобы добавить или изменить смену.", style = MaterialTheme.typography.bodySmall)
                               }
                           } else {
-                              Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                  Text("Почасовая оплата", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                  Text("Текущая ставка", style = MaterialTheme.typography.bodyMedium)
-                                  Text("€${"%.2f".format(Locale.US, hourlyRate)} / час",
-                                      style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
-                                  Text("Новая ставка будет использоваться для всех новых смен. Для уже сохранённых смен можно оставить прежнюю ставку или обновить её за последние 30 дней.",
-                                      style = MaterialTheme.typography.bodyMedium)
-                                  Button(onClick = { showRateEditor = true }) { Text("Изменить ставку") }
+                              Column(Modifier.fillMaxSize().padding(16.dp)) {
+                                  Card(
+                                      modifier = Modifier.fillMaxWidth(),
+                                      shape = RoundedCornerShape(26.dp),
+                                      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                      border = BorderStroke(1.dp, Color.White.copy(alpha = 0.68f)),
+                                      elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+                                  ) {
+                                      Column(
+                                          Modifier.fillMaxWidth().padding(20.dp),
+                                          verticalArrangement = Arrangement.spacedBy(14.dp)
+                                      ) {
+                                          Text("Почасовая оплата", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                          Text("Текущая ставка", style = MaterialTheme.typography.bodyMedium)
+                                          Text("€${"%.2f".format(Locale.US, hourlyRate)} / час",
+                                              style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+                                          Text("Новая ставка будет использоваться для всех новых смен. Для уже сохранённых смен можно оставить прежнюю ставку или обновить её за последние 30 дней.",
+                                              style = MaterialTheme.typography.bodyMedium)
+                                          Button(
+                                              onClick = { showRateEditor = true },
+                                              shape = RoundedCornerShape(16.dp),
+                                              elevation = ButtonDefaults.buttonElevation(defaultElevation = 5.dp)
+                                          ) { Text("Изменить ставку") }
+                                      }
+                                  }
                               }
                           }
                       }
@@ -454,6 +471,8 @@ jobs:
               val validTime = Regex("^([01][0-9]|2[0-3]):[0-5][0-9]$")
               AlertDialog(
                   onDismissRequest = onDismiss,
+                  shape = RoundedCornerShape(26.dp),
+                  containerColor = MaterialTheme.colorScheme.surface,
                   title = { Text(if (initial == null) "Новая смена" else "Изменить смену") },
                   text = {
                       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -503,6 +522,8 @@ jobs:
               var replaceRecent by remember { mutableStateOf(false) }
               AlertDialog(
                   onDismissRequest = onDismiss,
+                  shape = RoundedCornerShape(26.dp),
+                  containerColor = MaterialTheme.colorScheme.surface,
                   title = { Text("Изменить почасовую ставку") },
                   text = {
                       Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
