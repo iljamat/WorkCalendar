@@ -97,6 +97,8 @@ jobs:
           import androidx.activity.compose.setContent
           import androidx.compose.foundation.clickable
           import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+          import androidx.compose.foundation.verticalScroll
+          import androidx.compose.foundation.rememberScrollState
           import androidx.compose.ui.input.pointer.pointerInput
           import androidx.compose.ui.text.style.TextAlign
           import androidx.compose.foundation.background
@@ -369,7 +371,7 @@ jobs:
                                   Text("Нажми на дату, чтобы добавить или изменить смену.", style = MaterialTheme.typography.bodySmall)
                               }
                           } else {
-                              Column(Modifier.fillMaxSize().padding(16.dp).pointerInput(tab) {
+                              Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()).pointerInput(tab) {
                                   var drag = 0f
                                   detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = 0; drag = 0f })
                               }, verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -539,7 +541,7 @@ jobs:
               val validTime = Regex("^([01][0-9]|2[0-3]):[0-5][0-9]$")
               AlertDialog(
                   onDismissRequest = onDismiss,
-                  shape = RoundedCornerShape(26.dp),
+                  shape = RoundedCornerShape(30.dp),
                   containerColor = if (MaterialTheme.colorScheme.background == Color(0xFF0B1424))
                       Color(0xFF17263B) else Color(0xFFF8FAFE),
                   tonalElevation = 0.dp,
@@ -566,7 +568,6 @@ jobs:
                   },
                   confirmButton = {
                       TextButton(onClick = {
-                          val r = rate.toDoubleOrNull()
                           if (validTime.matches(start) && validTime.matches(end) &&
                               pause.toIntOrNull() != null) {
                               onSave(Shift(date.toString(), start, end, pause.toInt(), initial?.rate ?: defaultRate, mult))
@@ -600,7 +601,7 @@ jobs:
                           OutlinedTextField(
                               value = rate,
                               onValueChange = { rate = it.replace(',', '.').filter { c -> c.isDigit() || c == '.' } },
-                              label = { Text("Ставка, €/час") },
+                              label = { Text("Ставка, /час") },
                               singleLine = true,
                               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                           )
