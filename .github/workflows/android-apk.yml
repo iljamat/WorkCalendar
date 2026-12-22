@@ -110,6 +110,10 @@ jobs:
           import androidx.compose.material.icons.filled.ArrowForward
           import androidx.compose.material.icons.filled.Delete
           import androidx.compose.material.icons.filled.Edit
+          import androidx.compose.material.icons.filled.Settings
+          import androidx.compose.material.icons.filled.CalendarMonth
+          import androidx.compose.material.icons.filled.Palette
+          import androidx.compose.foundation.isSystemInDarkTheme
           import androidx.compose.material3.*
           import androidx.compose.runtime.*
           import androidx.compose.ui.Alignment
@@ -166,7 +170,10 @@ jobs:
               val rateKey = doublePreferencesKey("hourly_rate")
               var shifts by remember { mutableStateOf(listOf<Shift>()) }
               var hourlyRate by remember { mutableDoubleStateOf(12.0) }
-              var dark by remember { mutableStateOf(false) }
+              val themeKey = stringPreferencesKey("app_theme")
+              var themeMode by remember { mutableStateOf("system") }
+              val systemDark = isSystemInDarkTheme()
+              val dark = when (themeMode) { "light" -> false; "dark" -> true; else -> systemDark }
               var month by remember { mutableStateOf(YearMonth.now()) }
               var selected by remember { mutableStateOf<LocalDate?>(null) }
               var showEditor by remember { mutableStateOf(false) }
@@ -177,6 +184,7 @@ jobs:
               LaunchedEffect(Unit) {
                   val prefs = activity.store.data.first()
                   hourlyRate = prefs[rateKey] ?: 12.0
+                  themeMode = prefs[themeKey] ?: "system"
                   val raw = prefs[key] ?: "[]"
                   shifts = runCatching {
                       val arr = JSONArray(raw)
@@ -241,11 +249,6 @@ jobs:
                       topBar = {
                           TopAppBar(
                               title = { Text("WorkCalendar", fontWeight = FontWeight.Bold) },
-                              actions = {
-                                  TextButton(onClick = { dark = !dark }) {
-                                      Text(if (dark) "☀" else "☾")
-                                  }
-                              },
                               colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
                           )
                       },
@@ -278,6 +281,7 @@ jobs:
                               ) {
                                   Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Календарь") })
                                   Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Ставка") })
+                                  Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("Настройки") })
                               }
                           }
                           if (tab == 0) {
@@ -356,7 +360,7 @@ jobs:
                                   Spacer(Modifier.height(8.dp))
                                   Text("Нажми на дату, чтобы добавить или изменить смену.", style = MaterialTheme.typography.bodySmall)
                               }
-                          } else {
+                          } else if (tab == 1) {
                               Column(Modifier.fillMaxSize().padding(16.dp)) {
                                   Card(
                                       modifier = Modifier.fillMaxWidth(),
@@ -380,6 +384,69 @@ jobs:
                                               shape = RoundedCornerShape(16.dp),
                                               elevation = ButtonDefaults.buttonElevation(defaultElevation = 5.dp)
                                           ) { Text("Изменить ставку") }
+                                      }
+                                  }
+                              }
+                          } else {
+                              Column(
+                                  Modifier.fillMaxSize().padding(16.dp),
+                                  verticalArrangement = Arrangement.spacedBy(14.dp)
+                              ) {
+                                  Card(
+                                      modifier = Modifier.fillMaxWidth(),
+                                      shape = RoundedCornerShape(26.dp),
+                                      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                      border = BorderStroke(1.dp, Color.White.copy(alpha = 0.68f)),
+                                      elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+                                  ) {
+                                      Column(
+                                          Modifier.fillMaxWidth().padding(20.dp),
+                                          verticalArrangement = Arrangement.spacedBy(12.dp)
+                                      ) {
+                                          Row(verticalAlignment = Alignment.CenterVertically) {
+                                              Icon(Icons.Default.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                              Spacer(Modifier.width(10.dp))
+                                              Text("Оформление", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                          }
+                                          Text("Выберите тему приложения", style = MaterialTheme.typography.bodyMedium)
+                                          listOf(
+                                              Triple("light", "Светлая", "Всегда использовать светлую тему"),
+                                              Triple("dark", "Тёмная", "Всегда использовать тёмную тему"),
+                                              Triple("system", "Системная", "Следовать настройкам темы Android")
+                                          ).forEach { (value, label, description) ->
+                                              Surface(
+                                                  modifier = Modifier.fillMaxWidth().clickable {
+                                                      themeMode = value
+                                                      scope.launch { activity.store.edit { it[themeKey] = value } }
+                                                  },
+                                                  shape = RoundedCornerShape(16.dp),
+                                                  color = if (themeMode == value)
+                                                      MaterialTheme.colorScheme.primaryContainer
+                                                  else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                                  border = if (themeMode == value)
+                                                      BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
+                                                  else null
+                                              ) {
+                                                  Row(
+                                                      Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                                      verticalAlignment = Alignment.CenterVertically
+                                                  ) {
+                                                      RadioButton(selected = themeMode == value, onClick = {
+                                                          themeMode = value
+                                                          scope.launch { activity.store.edit { it[themeKey] = value } }
+                                                      })
+                                                      Column(Modifier.weight(1f)) {
+                                                          Text(label, fontWeight = FontWeight.SemiBold)
+                                                          Text(description, style = MaterialTheme.typography.bodySmall)
+                                                      }
+                                                  }
+                                              }
+                                          }
+                                          Text(
+                                              "Выбранная тема сохраняется автоматически.",
+                                              style = MaterialTheme.typography.bodySmall,
+                                              color = MaterialTheme.colorScheme.onSurfaceVariant
+                                          )
                                       }
                                   }
                               }
