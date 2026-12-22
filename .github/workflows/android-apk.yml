@@ -1017,7 +1017,7 @@ jobs:
                                       style = MaterialTheme.typography.labelSmall,
                                       color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                                   )
-}
+                          }
 
                           }
                           }
