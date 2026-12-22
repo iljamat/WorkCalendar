@@ -41,12 +41,6 @@ jobs:
             <foreground android:drawable="@drawable/ic_launcher_foreground"/>
           </adaptive-icon>
           ICON
-          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml <<'ICON'
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-            <background android:drawable="@color/ic_launcher_background"/>
-            <foreground android:drawable="@drawable/ic_launcher_foreground"/>
-          </adaptive-icon>
-          ICON
           cat > app/build.gradle.kts <<'GRADLE'
           plugins {
               id("com.android.application")
