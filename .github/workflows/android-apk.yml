@@ -26,7 +26,34 @@ jobs:
       - name: Create Android project files
         shell: bash
         run: |
-          mkdir -p app/src/main/java/com/iljamat/workcalendar
+          mkdir -p app/src/main/java/com/iljamat/workcalendar app/src/main/res/drawable app/src/main/res/values app/src/main/res/mipmap-anydpi-v26
+          cat > app/src/main/res/drawable/ic_launcher_foreground.xml <<'ICON'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <group android:scaleX="0.56" android:scaleY="0.56" android:translateX="18.16" android:translateY="18.16">
+              <path android:pathData="M16,56a40,40 0 1,0 80,0a40,40 0 1,0 -80,0z" android:fillColor="#00000000" android:strokeColor="#9CCBFF" android:strokeWidth="9" android:strokeLineCap="round"/>
+              <path android:pathData="M56,32V56l18,11.2" android:fillColor="#00000000" android:strokeColor="#9CCBFF" android:strokeWidth="8" android:strokeLineCap="round"/>
+              <path android:pathData="M59,86a27,27 0 1,0 54,0a27,27 0 1,0 -54,0z" android:fillColor="#101B2D"/>
+              <path android:pathData="M64,86a22,22 0 1,0 44,0a22,22 0 1,0 -44,0z" android:fillColor="#FFC857"/>
+              <path android:pathData="M93,79.5A9.5,9.5 0 1,0 93,92.5" android:fillColor="#00000000" android:strokeColor="#101B2D" android:strokeWidth="3.6" android:strokeLineCap="round"/>
+              <path android:pathData="M75,83.5H88M75,88.5H86" android:fillColor="#00000000" android:strokeColor="#101B2D" android:strokeWidth="3" android:strokeLineCap="round"/>
+            </group>
+          </vector>
+          ICON
+          cat > app/src/main/res/values/ic_launcher_background.xml <<'ICON'
+          <resources><color name="ic_launcher_background">#101B2D</color></resources>
+          ICON
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'ICON'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/ic_launcher_background"/>
+            <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          ICON
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml <<'ICON'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/ic_launcher_background"/>
+            <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          ICON
           cat > app/build.gradle.kts <<'GRADLE'
           plugins {
               id("com.android.application")
@@ -42,8 +69,27 @@ jobs:
                   applicationId = "com.iljamat.workcalendar"
                   minSdk = 26
                   targetSdk = 35
-                  versionCode = 1
-                  versionName = "1.0"
+                  versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 23)
+                  versionName = "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "23")
+              }
+
+              signingConfigs {
+                  create("workcalendar") {
+                      val ks = System.getenv("ANDROID_KEYSTORE_PATH")
+                      if (!ks.isNullOrBlank()) {
+                          storeFile = file(ks)
+                          storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                          keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                          keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+                      }
+                  }
+              }
+              buildTypes {
+                  getByName("debug") {
+                      if (!System.getenv("ANDROID_KEYSTORE_PATH").isNullOrBlank()) {
+                          signingConfig = signingConfigs.getByName("workcalendar")
+                      }
+                  }
               }
 
               buildFeatures { compose = true }
@@ -76,6 +122,8 @@ jobs:
               <application
                   android:allowBackup="true"
                   android:label="WorkCalendar"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
                   android:theme="@android:style/Theme.Material.Light.NoActionBar"
                   android:supportsRtl="true">
                   <activity
@@ -441,11 +489,6 @@ jobs:
                                           }
                                       }
                                   }
-                                  Button(onClick = { tab = 1 }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(18.dp)) {
-                                      Icon(Icons.Default.CalendarMonth, contentDescription = null)
-                                      Spacer(Modifier.width(8.dp))
-                                      Text("Открыть календарь")
-                                  }
                               }
                           } else if (page == 1) {
                               val cardColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE)
@@ -800,6 +843,17 @@ jobs:
         run: |
           curl -L --fail -o gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
           unzip -q gradle.zip
+
+      - name: Configure persistent APK signing (when repository secrets are present)
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > workcalendar-release.jks
+          echo "ANDROID_KEYSTORE_PATH=$GITHUB_WORKSPACE/workcalendar-release.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=${{ secrets.ANDROID_KEY_PASSWORD }}" >> "$GITHUB_ENV"
 
       - name: Build debug APK
         run: ./gradle-8.9/bin/gradle --no-daemon assembleDebug
