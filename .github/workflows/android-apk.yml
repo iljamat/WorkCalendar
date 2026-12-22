@@ -264,21 +264,29 @@ jobs:
                   Scaffold(
                       modifier = Modifier.fillMaxSize().background(
                           Brush.linearGradient(
-                              if (dark) listOf(Color(0xFF0A1425), Color(0xFF182B45), Color(0xFF101A2D))
-                              else listOf(Color(0xFFE4EEFC), Color(0xFFF7FAFF), Color(0xFFDCE9FA))
+                              if (dark) listOf(Color(0xFF050A13), Color(0xFF091321), Color(0xFF050B15))
+                              else listOf(Color(0xFFDCE6F3), Color(0xFFE8EFF8), Color(0xFFD5E1F0))
                           )
                       ),
                       containerColor = Color.Transparent,
                       bottomBar = {
-                          Surface(color = if (dark) Color(0xEE17263B) else Color(0xEEF8FAFE), shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), border = cardNavBorder(dark)) {
-                              Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                                  Column(Modifier.weight(1f).clickable { tab = 0 }.padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                      Icon(Icons.Default.CalendarMonth, contentDescription = "Календарь", tint = if (tab == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                                      Text("Календарь", style = MaterialTheme.typography.labelSmall, color = if (tab == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                                  }
-                                  Column(Modifier.weight(1f).clickable { tab = 1 }.padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                      Icon(Icons.Default.Settings, contentDescription = "Настройки", tint = if (tab == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                                      Text("Настройки", style = MaterialTheme.typography.labelSmall, color = if (tab == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                          Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)) {
+                              Surface(
+                                  modifier = Modifier.fillMaxWidth(),
+                                  color = if (dark) Color(0xF21A2A42) else Color(0xF2F8FAFE),
+                                  shape = RoundedCornerShape(30.dp),
+                                  border = cardNavBorder(dark),
+                                  shadowElevation = 14.dp
+                              ) {
+                                  Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 22.dp, vertical = 9.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                                      Column(Modifier.weight(1f).clickable { tab = 0 }.padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                          Icon(Icons.Default.CalendarMonth, contentDescription = "Календарь", tint = if (tab == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                          Text("Календарь", style = MaterialTheme.typography.labelSmall, color = if (tab == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                      }
+                                      Column(Modifier.weight(1f).clickable { tab = 1 }.padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                          Icon(Icons.Default.Settings, contentDescription = "Настройки", tint = if (tab == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                          Text("Настройки", style = MaterialTheme.typography.labelSmall, color = if (tab == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                      }
                                   }
                               }
                           }
@@ -286,18 +294,6 @@ jobs:
                   ) { padding ->
                       CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
                       Column(Modifier.fillMaxSize().padding(padding)) {
-                          Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), shape = RoundedCornerShape(22.dp),
-                              color = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE),
-                              border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0)), shadowElevation = 8.dp) {
-                              Row(Modifier.fillMaxWidth().padding(5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                  listOf("Календарь", "Настройки").forEachIndexed { index, label ->
-                                      Surface(Modifier.weight(1f).height(48.dp).clickable { tab = index }, shape = RoundedCornerShape(16.dp),
-                                          color = if (tab == index) MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.28f else 0.13f) else Color.Transparent) {
-                                          Box(contentAlignment = Alignment.Center) { Text(label, color = if (tab == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) }
-                                      }
-                                  }
-                              }
-                          }
                           AnimatedContent(
                               targetState = tab,
                               modifier = Modifier.fillMaxSize(),
