@@ -154,6 +154,7 @@ jobs:
           import androidx.compose.animation.slideOutHorizontally
           import androidx.compose.animation.togetherWith
           import androidx.compose.animation.core.tween
+          import kotlinx.coroutines.delay
           import androidx.compose.foundation.gestures.detectHorizontalDragGestures
           import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
           import androidx.compose.ui.input.pointer.pointerInput
@@ -215,6 +216,8 @@ jobs:
           import java.util.Locale
 
           private val ComponentActivity.store by preferencesDataStore(name = "work_calendar")
+          private data class ActiveShift(val startMillis: Long, val date: String, val start: String, val breakStartMillis: Long, val breakTotalMillis: Long, val rate: Double)
+
           private data class Shift(
               val date: String, val start: String, val end: String,
               val breakMinutes: Int, val rate: Double, val multiplier: Double
@@ -352,6 +355,10 @@ jobs:
               val scope = rememberCoroutineScope()
               val key = stringPreferencesKey("shifts")
               val rateKey = doublePreferencesKey("hourly_rate")
+              val activeShiftKey = stringPreferencesKey("active_shift")
+              var activeShift by remember { mutableStateOf<ActiveShift?>(null) }
+              var clockNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
+              var showFinishShiftConfirm by remember { mutableStateOf(false) }
               var shifts by remember { mutableStateOf(listOf<Shift>()) }
               var hourlyRate by remember { mutableDoubleStateOf(12.0) }
               val themeKey = stringPreferencesKey("app_theme")
@@ -377,7 +384,7 @@ jobs:
               var weeklyNormHours by remember { mutableDoubleStateOf(40.0) }
               val homeOrderKey = stringPreferencesKey("home_card_order")
               val settingsOrderKey = stringPreferencesKey("settings_card_order")
-              val defaultHomeOrder = listOf("welcome", "summary", "overtime", "progress")
+              val defaultHomeOrder = listOf("welcome", "timer", "summary", "overtime", "progress")
               val defaultSettingsOrder = listOf("rate", "overtime", "currency", "theme")
               var homeOrder by remember { mutableStateOf(defaultHomeOrder) }
               var settingsOrder by remember { mutableStateOf(defaultSettingsOrder) }
@@ -397,6 +404,7 @@ jobs:
               LaunchedEffect(Unit) {
                   val prefs = activity.store.data.first()
                   hourlyRate = prefs[rateKey] ?: 12.0
+                  activeShift = runCatching { prefs[activeShiftKey]?.let { raw -> val o = JSONObject(raw); ActiveShift(o.getLong("startMillis"), o.getString("date"), o.getString("start"), o.optLong("breakStartMillis", 0L), o.optLong("breakTotalMillis", 0L), o.optDouble("rate", prefs[rateKey] ?: 12.0)) } }.getOrNull()
                   themeMode = prefs[themeKey] ?: "system"
                   currency = prefs[currencyKey] ?: "EUR"
                   overtimeMode = prefs[overtimeModeKey] ?: "shift"
@@ -413,6 +421,39 @@ jobs:
                               o.optInt("break", 30), o.optDouble("rate", 12.0), o.optDouble("mult", 1.0))
                       }
                   }.getOrDefault(emptyList())
+              }
+              fun persistActiveShift(value: ActiveShift?) {
+                  activeShift = value
+                  scope.launch {
+                      activity.store.edit { prefs ->
+                          if (value == null) prefs.remove(activeShiftKey)
+                          else prefs[activeShiftKey] = JSONObject().put("startMillis", value.startMillis).put("date", value.date).put("start", value.start).put("breakStartMillis", value.breakStartMillis).put("breakTotalMillis", value.breakTotalMillis).put("rate", value.rate).toString()
+                      }
+                  }
+              }
+              LaunchedEffect(activeShift?.startMillis) {
+                  while (activeShift != null) { clockNow = System.currentTimeMillis(); delay(1000) }
+              }
+              fun startWorkShift() {
+                  val now = System.currentTimeMillis()
+                  val time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
+                  persistActiveShift(ActiveShift(now, LocalDate.now().toString(), time, 0L, 0L, hourlyRate))
+                  clockNow = now
+              }
+              fun toggleWorkBreak() {
+                  val current = activeShift ?: return
+                  val now = System.currentTimeMillis()
+                  persistActiveShift(if (current.breakStartMillis == 0L) current.copy(breakStartMillis = now) else current.copy(breakStartMillis = 0L, breakTotalMillis = current.breakTotalMillis + (now - current.breakStartMillis).coerceAtLeast(0L)))
+              }
+              fun finishWorkShift() {
+                  val current = activeShift ?: return
+                  val now = System.currentTimeMillis()
+                  val breakMillis = current.breakTotalMillis + if (current.breakStartMillis > 0L) (now - current.breakStartMillis).coerceAtLeast(0L) else 0L
+                  val breakMinutes = (breakMillis / 60000L).toInt()
+                  val end = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
+                  save(shifts + Shift(current.date, current.start, end, breakMinutes, current.rate, 1.0))
+                  persistActiveShift(null)
+                  showFinishShiftConfirm = false
               }
               fun save(list: List<Shift>) {
                   shifts = list
@@ -546,6 +587,9 @@ jobs:
                               val monthShifts = shifts.filter { runCatching { YearMonth.from(LocalDate.parse(it.date)) == month }.getOrDefault(false) }
                               val minutes = monthShifts.sumOf { it.paidMinutes() }
                               val money = monthShifts.sumOf { it.earnings() }
+                              val animatedMinutes by androidx.compose.animation.core.animateFloatAsState(minutes.toFloat(), animationSpec = tween(650), label = "hoursCounter")
+                              val animatedMoney by androidx.compose.animation.core.animateFloatAsState(money.toFloat(), animationSpec = tween(700), label = "moneyCounter")
+                              val animatedProgress by androidx.compose.animation.core.animateFloatAsState(monthProgress, animationSpec = tween(800), label = "monthProgress")
                               val monthProgress = if (month == YearMonth.now()) LocalDate.now().dayOfMonth.toFloat() / month.lengthOfMonth().toFloat() else 1f
                               val cardColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE)
                               val cardBorder = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.18f) else Color(0xFFD8E2F0))
@@ -569,17 +613,50 @@ jobs:
                                                         }
                                                     }
                   }
+                  "timer" -> {
+                  val current = activeShift
+                  val isOnBreak = current?.breakStartMillis?.let { it > 0L } == true
+                  val elapsedMillis = current?.let { (clockNow - it.startMillis - it.breakTotalMillis - if (isOnBreak) (clockNow - it.breakStartMillis).coerceAtLeast(0L) else 0L).coerceAtLeast(0L) } ?: 0L
+                  val elapsedSeconds = elapsedMillis / 1000L
+                  val breakMillisNow = current?.let { it.breakTotalMillis + if (isOnBreak) (clockNow - it.breakStartMillis).coerceAtLeast(0L) else 0L } ?: 0L
+                  val breakSeconds = breakMillisNow / 1000L
+                  val liveEarnings = elapsedMillis / 3600000.0 * (current?.rate ?: hourlyRate)
+                  Card(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(280)), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                      Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                          Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                              Text("Рабочая смена", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                              if (current != null) {
+                                  Surface(color = if (isOnBreak) Color(0xFFFFB74D).copy(alpha = 0.18f) else Color(0xFF4CAF50).copy(alpha = 0.16f), shape = RoundedCornerShape(50.dp)) {
+                                      Text(if (isOnBreak) "Перерыв" else "Идёт работа", modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp), color = if (isOnBreak) Color(0xFFFFA726) else Color(0xFF4CAF50), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                  }
+                              } else Text("Готов к работе", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                          }
+                          if (current == null) {
+                              Text("Запусти таймер в начале рабочего дня — время и ставка сохранятся автоматически.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                              Button(onClick = { startWorkShift() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) { Icon(Icons.Default.Add, contentDescription = null); Spacer(Modifier.width(8.dp)); Text("Начать смену", fontWeight = FontWeight.SemiBold) }
+                          } else {
+                              Text(String.format(Locale.US, "%02d:%02d:%02d", elapsedSeconds / 3600, (elapsedSeconds / 60) % 60, elapsedSeconds % 60), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = if (isOnBreak) Color(0xFFFFA726) else MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                              Text("Начало: ${current.start} · Ставка: ${"%.2f".format(Locale.US, current.rate)} $currencySymbol/ч", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Перерыв: ${String.format(Locale.US, "%02d:%02d", breakSeconds / 3600, (breakSeconds / 60) % 60)}", style = MaterialTheme.typography.bodyMedium); Text("Заработок: ${"%.2f".format(Locale.US, liveEarnings)} $currencySymbol", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) }
+                              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                  OutlinedButton(onClick = { toggleWorkBreak() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp)) { Text(if (isOnBreak) "Продолжить" else "Перерыв") }
+                                  Button(onClick = { showFinishShiftConfirm = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD94C4C))) { Text("Завершить") }
+                              }
+                          }
+                      }
+                  }
+                  }
                   "summary" -> {
                   Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
                                                         Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                                                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                                                                 Text("Часы", style = MaterialTheme.typography.titleMedium)
-                                                                Text("${minutes / 60}:${(minutes % 60).toString().padStart(2, '0')}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                                                                Text("${animatedMinutes.toInt() / 60}:${(animatedMinutes.toInt() % 60).toString().padStart(2, '0')}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                                                             }
                                                             Box(Modifier.width(1.dp).height(48.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)))
                                                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                                                                 Text("Заработок", style = MaterialTheme.typography.titleMedium)
-                                                                Text("$currencySymbol${"%.2f".format(Locale.US, money)}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                                                                Text("$currencySymbol${"%.2f".format(Locale.US, animatedMoney)}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                                                             }
                                                         }
                                                     }
@@ -606,8 +683,8 @@ jobs:
                                                                 Text("Прогресс месяца", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                                                 Text("${monthShifts.size} смен", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                                                                 Text("${minutes / 60} ч ${minutes % 60} мин отработано", style = MaterialTheme.typography.bodyMedium)
-                                                                LinearProgressIndicator(progress = monthProgress, modifier = Modifier.fillMaxWidth().height(7.dp), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
-                                                                Text("Прошло ${(monthProgress * 100).toInt()}% календарного месяца", style = MaterialTheme.typography.labelSmall)
+                                                                LinearProgressIndicator(progress = animatedProgress, modifier = Modifier.fillMaxWidth().height(7.dp), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
+                                                                Text("Прошло ${(animatedProgress * 100).toInt()}% календарного месяца", style = MaterialTheme.typography.labelSmall)
                                                             }
                                                             Spacer(Modifier.width(12.dp))
                                                             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(82.dp)) {
@@ -841,7 +918,18 @@ jobs:
                           confirmButton = { TextButton(onClick = { showCurrencyPicker = false }) { Text("Закрыть") } }
                       )
                   }
-                  if (showRateEditor) {
+                  if (showFinishShiftConfirm) {
+                  AlertDialog(
+                      onDismissRequest = { showFinishShiftConfirm = false },
+                      title = { Text("Завершить смену?") },
+                      text = { Text("Текущее время будет записано как окончание смены. Время перерыва вычтется из оплачиваемых часов.") },
+                      confirmButton = { TextButton(onClick = { finishWorkShift() }) { Text("Завершить") } },
+                      dismissButton = { TextButton(onClick = { showFinishShiftConfirm = false }) { Text("Отмена") } },
+                      shape = RoundedCornerShape(26.dp),
+                      containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE)
+                  )
+              }
+              if (showRateEditor) {
                       RateDialog(
                           currentRate = hourlyRate,
                           onDismiss = { showRateEditor = false },
