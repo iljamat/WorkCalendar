@@ -912,11 +912,10 @@ jobs:
                                   }
                               }
                           } else {
-                              Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()).pointerInput(tab) {
+                              Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()).padding(bottom = 132.dp).pointerInput(tab) {
                                   var drag = 0f
                                   detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
-                              
-}, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                              }, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                                   settingsOrder.forEach { cardId ->
                   key(cardId) {
                       ReorderableCard(id = cardId, order = settingsOrder, onOrderChange = { newOrder ->
@@ -1003,21 +1002,7 @@ jobs:
                       }
                   }
               }
-                                                                Spacer(Modifier.height(110.dp))
-                                  val appContext = androidx.compose.ui.platform.LocalContext.current
-                                  val appVersion = remember {
-                                      runCatching {
-                                          appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
-                                      }.getOrNull().orEmpty()
-                                  }
-                                  Text(
-                                      "WorkCalendar • $appVersion",
-                                      modifier = Modifier.fillMaxWidth().padding(bottom = 28.dp),
-                                      textAlign = TextAlign.Center,
-                                      style = MaterialTheme.typography.labelSmall,
-                                      color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
-                                  )
-                          }
+                              }
 
                           }
                           }
