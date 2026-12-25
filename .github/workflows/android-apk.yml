@@ -72,7 +72,7 @@ jobs:
                   minSdk = 26
                   targetSdk = 35
                   versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 23)
-                  versionName = "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "23")
+                  versionName = "v1.1.54"
               }
 
               signingConfigs {
@@ -664,18 +664,18 @@ jobs:
               }
               val glassScheme = if (dark) {
                   darkColorScheme(
-                      primary = Color(0xFF9CCBFF),
-                      background = Color(0xFF0B1424),
-                      surface = Color(0xD91C2B42),
-                      surfaceVariant = Color(0xAA30445F),
+                      primary = Color(0xFF48B8FF),
+                      background = Color(0xFF071A36),
+                      surface = Color(0xB32A5B91),
+                      surfaceVariant = Color(0x995B91C7),
                       onSurface = Color(0xFFF2F6FF)
                   )
               } else {
                   lightColorScheme(
-                      primary = Color(0xFF356BB5),
-                      background = Color(0xFFF0F5FC),
-                      surface = Color(0xDFFFFFFF),
-                      surfaceVariant = Color(0xBFFFFFFF),
+                      primary = Color(0xFF087BFA),
+                      background = Color(0xFFE7F2FF),
+                      surface = Color(0xD9DFF0FF),
+                      surfaceVariant = Color(0xB3C5E1FA),
                       onSurface = Color(0xFF18263A)
                   )
               }
@@ -705,8 +705,8 @@ jobs:
                   Scaffold(
                       modifier = Modifier.fillMaxSize().background(
                           Brush.linearGradient(
-                              if (dark) listOf(Color(0xFF050A13), Color(0xFF091321), Color(0xFF050B15))
-                              else listOf(Color(0xFFDCE6F3), Color(0xFFE8EFF8), Color(0xFFD5E1F0))
+                              if (dark) listOf(Color(0xFF04142E), Color(0xFF0A3970), Color(0xFF061B3B))
+                              else listOf(Color(0xFFB7D9F8), Color(0xFFE7F3FF), Color(0xFF9FC8EF))
                           )
                       ),
                       containerColor = Color.Transparent,
@@ -719,9 +719,9 @@ jobs:
                           ) {
                               Surface(
                                   modifier = Modifier.fillMaxWidth(0.90f).height(76.dp),
-                                  color = if (dark) Color(0xCC17191F) else Color(0xCCF8FAFE),
+                                  color = if (dark) Color(0xB30A2E59) else Color(0xCFEAF5FF),
                                   shape = RoundedCornerShape(50.dp),
-                                  border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.16f) else Color(0xFFD8E2F0).copy(alpha = 0.8f)),
+                                  border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.34f) else Color.White.copy(alpha = 0.86f)),
                                   shadowElevation = 12.dp
                               ) {
                                   BoxWithConstraints(Modifier.fillMaxSize().padding(5.dp)) {
@@ -735,8 +735,7 @@ jobs:
                                           Modifier.offset(x = indicatorOffset)
                                               .size(width = itemWidth, height = 66.dp)
                                               .background(
-                                                  if (dark) Color(0xFF41434B).copy(alpha = 0.92f)
-                                                  else MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                                                  Brush.linearGradient(listOf(Color(0xFF65C8FF), Color(0xFF087BFA), Color(0xFF1558C8))),
                                                   RoundedCornerShape(50.dp)
                                               )
                                       )
@@ -753,7 +752,7 @@ jobs:
                                                       icon,
                                                       contentDescription = listOf(tr("Главная"), tr("Календарь"), tr("Настройки"))[index],
                                                       modifier = Modifier.size(28.dp),
-                                                      tint = if (tab == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                                      tint = if (tab == index) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                                                   )
                                               }
                                           }
@@ -791,20 +790,20 @@ jobs:
                               val animatedMinutes by androidx.compose.animation.core.animateFloatAsState(minutes.toFloat(), animationSpec = tween(650), label = "hoursCounter")
                               val animatedMoney by androidx.compose.animation.core.animateFloatAsState(money.toFloat(), animationSpec = tween(700), label = "moneyCounter")
                               val animatedProgress by androidx.compose.animation.core.animateFloatAsState(monthProgress, animationSpec = tween(800), label = "monthProgress")
-                              val cardColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE)
-                              val cardBorder = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.18f) else Color(0xFFD8E2F0))
+                              val cardColor = if (dark) Color(0xB32A5B91) else Color(0xBFEAF5FF)
+                              val cardBorder = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f))
                               Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp).pointerInput(tab) {
                                   var drag = 0f
                                   detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
                               }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                  homeOrder.forEach { cardId ->
+                                  Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {\n                                  Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFF087BFA), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.55f))) { Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.padding(9.dp), tint = Color.White) }\n                                  Text("WorkCalendar", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)\n                              }\n                              homeOrder.forEach { cardId ->
                   key(cardId) {
                       ReorderableCard(id = cardId, order = homeOrder, onOrderChange = { newOrder ->
                           saveHomeOrder(newOrder)
                       }) {
                           when (cardId) {
                   "welcome" -> {
-                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)) {
                                                         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
                                                             Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag(LocalAppLanguage.current))).replaceFirstChar { it.uppercase(Locale.forLanguageTag(LocalAppLanguage.current)) }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                                             Text(if (userName.isBlank()) tr("Добро пожаловать!") else tr("Добро пожаловать, ") + userName + "!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -821,7 +820,7 @@ jobs:
                   val breakMillisNow = current?.let { it.breakTotalMillis + if (isOnBreak) (clockNow - it.breakStartMillis).coerceAtLeast(0L) else 0L } ?: 0L
                   val breakSeconds = breakMillisNow / 1000L
                   val liveEarnings = elapsedMillis / 3600000.0 * (current?.rate ?: hourlyRate)
-                  Card(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(280)), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                  Card(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(280)), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)) {
                       Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                           Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                               Text(tr("Рабочая смена"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -847,7 +846,7 @@ jobs:
                   }
                   }
                   "summary" -> {
-                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)) {
                                                         Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                                                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                                                                 Text(tr("Часы"), style = MaterialTheme.typography.titleMedium)
@@ -863,7 +862,7 @@ jobs:
                   }
                   "overtime" -> {
                   val overtimeNow = overtimeMinutesForMonth(shifts, month, overtimeMode, dailyNormHours, weeklyNormHours)
-                  Card(Modifier.fillMaxWidth().clickable { overtimeMonth = month; showOvertimeDetails = true }, shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                  Card(Modifier.fillMaxWidth().clickable { overtimeMonth = month; showOvertimeDetails = true }, shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)) {
                                                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                                                 Text(tr("Переработка за месяц"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -877,7 +876,7 @@ jobs:
                                                     }
                   }
                   "progress" -> {
-                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)) {
                                                         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                                                 Text(tr("Прогресс месяца"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -900,14 +899,14 @@ jobs:
               }
                               }
                           } else if (page == 1) {
-                              val cardColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE)
-                              val cardBorder = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.18f) else Color(0xFFD8E2F0))
+                              val cardColor = if (dark) Color(0xB32A5B91) else Color(0xBFEAF5FF)
+                              val cardBorder = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f))
                               Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp)
                                   .pointerInput(tab) {
                                       var drag = 0f
                                       detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
                                   }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                  Card(Modifier.fillMaxWidth(0.94f), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                                  Card(Modifier.fillMaxWidth(0.94f), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)) {
                                       Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                           IconButton(onClick = { month = month.minusMonths(1) }) { Icon(Icons.Default.ArrowBack, contentDescription = tr("Предыдущий месяц")) }
                                           Text(month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.forLanguageTag(LocalAppLanguage.current))).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -915,7 +914,7 @@ jobs:
                                       }
                                   }
                                   Spacer(Modifier.height(12.dp))
-                                  Card(Modifier.fillMaxWidth(0.94f).heightIn(max = 510.dp), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                                  Card(Modifier.fillMaxWidth(0.94f).heightIn(max = 510.dp), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)) {
                                       Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 12.dp)) {
                                           Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
                                               listOf(tr("Пн"),tr("Вт"),tr("Ср"),tr("Чт"),tr("Пт"),tr("Сб"),tr("Вс")).forEach { Text(it, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium) }
@@ -939,7 +938,7 @@ jobs:
                                                               Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                                                   Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                                                       Text(date.dayOfMonth.toString(), fontWeight = if (date == LocalDate.now() || hasShift) FontWeight.Bold else FontWeight.Normal)
-                                                                      if (hasShift) Box(Modifier.size(5.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50)))
+                                                                      if (hasShift) Box(Modifier.size(6.dp).background(Color(0xFF35B8FF), RoundedCornerShape(50)))
                                                                   }
                                                               }
                                                           }
@@ -965,14 +964,14 @@ jobs:
                                   var drag = 0f
                                   detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
                               }, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                  settingsOrder.forEach { cardId ->
+                                  Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {\n                                  Icon(Icons.Default.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))\n                                  Text(tr("Настройки"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)\n                              }\n                              settingsOrder.forEach { cardId ->
                   key(cardId) {
                       ReorderableCard(id = cardId, order = settingsOrder, onOrderChange = { newOrder ->
                           saveSettingsOrder(newOrder)
                       }) {
                           when (cardId) {
                   "rate" -> {
-                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
+                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xB32A5B91) else Color(0xBFEAF5FF), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f)), elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)) {
                                                         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                                             Text(tr("Почасовая оплата"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                                             Text(tr("Текущая ставка"), style = MaterialTheme.typography.bodyMedium)
@@ -983,7 +982,7 @@ jobs:
                                                     }
                   }
                   "overtime" -> {
-                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
+                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xB32A5B91) else Color(0xBFEAF5FF), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f)), elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)) {
                                                         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                                             Text(tr("Расчёт переработки"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                                             Text(tr("Выберите правило расчёта сверхурочных часов."))
@@ -1008,7 +1007,7 @@ jobs:
                                                     }
                   }
                   "currency" -> {
-                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
+                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xB32A5B91) else Color(0xBFEAF5FF), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f)), elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)) {
                                                         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                                             Text(tr("Валюта"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                                             Text(tr("Выберите валюту отображения заработка и почасовой ставки."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
@@ -1018,7 +1017,7 @@ jobs:
                                                     }
                   }
                   "language" -> {
-                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
+                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xB32A5B91) else Color(0xBFEAF5FF), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f)), elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)) {
                       Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                           Text(tr("Язык приложения"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                           Text(languageName(appLanguage), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
@@ -1028,7 +1027,7 @@ jobs:
                   }
                   }
                   "theme" -> {
-                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
+                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xB32A5B91) else Color(0xBFEAF5FF), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f)), elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)) {
                                                         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                                             Text(tr("Оформление"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                                             Text(tr("Выберите тему приложения."), color = MaterialTheme.colorScheme.onSurface)
