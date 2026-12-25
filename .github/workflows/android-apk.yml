@@ -470,8 +470,7 @@ jobs:
                           scaleX = scale
                           scaleY = scale
                           shadowElevation = lift
-                          shape = RoundedCornerShape(26.dp)
-                          clip = true
+                          // Rounded clipping is handled by each Card; do not clip the parent layer.
                       }
                       .pointerInput(id) {
                           detectDragGesturesAfterLongPress(
@@ -720,7 +719,7 @@ jobs:
                           ) {
                               Surface(
                                   modifier = Modifier.fillMaxWidth(0.90f).height(76.dp),
-                                  color = if (dark) Color(0xB30A2E59) else Color(0xCFEAF5FF),
+                                  color = if (dark) Color(0x880A2E59) else Color(0x88EAF5FF),
                                   shape = RoundedCornerShape(50.dp),
                                   border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.34f) else Color.White.copy(alpha = 0.86f)),
                                   shadowElevation = 12.dp
@@ -793,7 +792,7 @@ jobs:
                               val animatedProgress by androidx.compose.animation.core.animateFloatAsState(monthProgress, animationSpec = tween(800), label = "monthProgress")
                               val cardColor = if (dark) Color(0xB32A5B91) else Color(0xBFEAF5FF)
                               val cardBorder = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f))
-                              Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp).pointerInput(tab) {
+                              Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp).verticalScroll(rememberScrollState()).pointerInput(tab) {
                                   var drag = 0f
                                   detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
                               }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -902,8 +901,9 @@ jobs:
                       }
                   }
               }
-                              }
-                          } else if (page == 1) {
+                                   Spacer(Modifier.height(136.dp))
+                               }
+                           } else if (page == 1) {
                               val cardColor = if (dark) Color(0xB32A5B91) else Color(0xBFEAF5FF)
                               val cardBorder = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f))
                               Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp)
@@ -965,7 +965,7 @@ jobs:
                                   }
                               }
                           } else {
-                              Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()).padding(bottom = 132.dp).pointerInput(tab) {
+                              Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()).pointerInput(tab) {
                                   var drag = 0f
                                   detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
                               }, verticalArrangement = Arrangement.spacedBy(14.dp)) {
