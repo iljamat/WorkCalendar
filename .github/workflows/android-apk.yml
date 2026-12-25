@@ -470,7 +470,7 @@ jobs:
                           scaleY = scale
                           shadowElevation = lift
                           shape = RoundedCornerShape(26.dp)
-                          clip = false
+                          clip = true
                       }
                       .pointerInput(id) {
                           detectDragGesturesAfterLongPress(
@@ -1335,7 +1335,7 @@ jobs:
               AlertDialog(
                   onDismissRequest = onDismiss,
                   shape = RoundedCornerShape(30.dp),
-                  containerColor = if (MaterialTheme.colorScheme.background == Color(0xFF0B1424))
+                  containerColor = if (MaterialTheme.colorScheme.onSurface == Color(0xFFF2F6FF))
                       Color(0xFF17263B) else Color(0xFFF8FAFE),
                   tonalElevation = 0.dp,
                   title = { Text(if (initial == null) tr("Новая смена") else tr("Изменить смену")) },
@@ -1352,7 +1352,8 @@ jobs:
                           Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                               listOf(1.0, 1.5, 2.0).forEach { value ->
                                   FilterChip(selected = mult == value, onClick = { mult = value },
-                                      label = { Text("x${value}") })
+                                      label = { Text("x${value}") },
+                                      colors = FilterChipDefaults.filterChipColors(containerColor = Color.Transparent, labelColor = MaterialTheme.colorScheme.onSurface, selectedContainerColor = Color(0xFF168BFF), selectedLabelColor = Color.White))
                               }
                           }
                           Text(tr("Если окончание раньше начала, смена считается ночной и продолжается на следующий день."),
@@ -1385,7 +1386,7 @@ jobs:
               AlertDialog(
                   onDismissRequest = onDismiss,
                   shape = RoundedCornerShape(26.dp),
-                  containerColor = if (MaterialTheme.colorScheme.background == Color(0xFF0B1424))
+                  containerColor = if (MaterialTheme.colorScheme.onSurface == Color(0xFFF2F6FF))
                       Color(0xFF17263B) else Color(0xFFF8FAFE),
                   tonalElevation = 0.dp,
                   title = { Text(tr("Изменить почасовую ставку")) },
