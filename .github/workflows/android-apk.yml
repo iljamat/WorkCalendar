@@ -763,7 +763,7 @@ jobs:
                       }
                   ) { padding ->
                       CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                      Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+                      Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding())) {
                           AnimatedContent(
                               targetState = tab,
                               modifier = Modifier.fillMaxSize(),
@@ -807,7 +807,7 @@ jobs:
                       }) {
                           when (cardId) {
                   "welcome" -> {
-                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)) {
+                  Card(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 7.dp),) {
                                                         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
                                                             Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag(LocalAppLanguage.current))).replaceFirstChar { it.uppercase(Locale.forLanguageTag(LocalAppLanguage.current)) }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                                             Text(if (userName.isBlank()) tr("Добро пожаловать!") else tr("Добро пожаловать, ") + userName + "!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -979,7 +979,7 @@ jobs:
                       }) {
                           when (cardId) {
                   "rate" -> {
-                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xB32A5B91) else Color(0xBFEAF5FF), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f)), elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)) {
+                  Card(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xB32A5B91) else Color(0xBFEAF5FF, contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f)), elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)) {
                                                         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                                             Text(tr("Почасовая оплата"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                                             Text(tr("Текущая ставка"), style = MaterialTheme.typography.bodyMedium)
