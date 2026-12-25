@@ -796,7 +796,11 @@ jobs:
                                   var drag = 0f
                                   detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
                               }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                  Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {\n                                  Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFF087BFA), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.55f))) { Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.padding(9.dp), tint = Color.White) }\n                                  Text("WorkCalendar", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)\n                              }\n                              homeOrder.forEach { cardId ->
+                                  Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                  Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFF087BFA), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.55f))) { Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.padding(9.dp), tint = Color.White) }
+                                  Text("WorkCalendar", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                              }
+                              homeOrder.forEach { cardId ->
                   key(cardId) {
                       ReorderableCard(id = cardId, order = homeOrder, onOrderChange = { newOrder ->
                           saveHomeOrder(newOrder)
@@ -964,7 +968,11 @@ jobs:
                                   var drag = 0f
                                   detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
                               }, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                  Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {\n                                  Icon(Icons.Default.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))\n                                  Text(tr("Настройки"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)\n                              }\n                              settingsOrder.forEach { cardId ->
+                                  Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                  Icon(Icons.Default.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                                  Text(tr("Настройки"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                              }
+                              settingsOrder.forEach { cardId ->
                   key(cardId) {
                       ReorderableCard(id = cardId, order = settingsOrder, onOrderChange = { newOrder ->
                           saveSettingsOrder(newOrder)
