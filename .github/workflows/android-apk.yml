@@ -886,12 +886,12 @@ jobs:
                                                                 Text(tr("Прогресс месяца"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                                                 Text("${monthShifts.size} ${tr("смен")}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                                                                 Text("${minutes / 60} ${tr("ч")} ${minutes % 60} ${tr("мин")} ${tr("отработано")}", style = MaterialTheme.typography.bodyMedium)
-                                                                LinearProgressIndicator(progress = animatedProgress, modifier = Modifier.fillMaxWidth().height(7.dp), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
+                                                                LinearProgressIndicator(progress = animatedProgress, modifier = Modifier.fillMaxWidth().height(7.dp), color = MaterialTheme.colorScheme.primary, trackColor = Color.White.copy(alpha = if (dark) 0.12f else 0.30f))
                                                                 Text("${tr("Прошло")} ${(animatedProgress * 100).toInt()}% ${tr("календарного месяца")}", style = MaterialTheme.typography.labelSmall)
                                                             }
                                                             Spacer(Modifier.width(12.dp))
                                                             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(82.dp)) {
-                                                                CircularProgressIndicator(progress = monthProgress, modifier = Modifier.fillMaxSize(), strokeWidth = 8.dp, color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
+                                                                CircularProgressIndicator(progress = monthProgress, modifier = Modifier.fillMaxSize(), strokeWidth = 8.dp, color = MaterialTheme.colorScheme.primary, trackColor = Color.White.copy(alpha = if (dark) 0.12f else 0.30f))
                                                                 Text("${(monthProgress * 100).toInt()}%", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                                             }
                                                         }
@@ -935,10 +935,10 @@ jobs:
                                                       if (date != null) {
                                                           val hasShift = shifts.any { it.date == date.toString() }
                                                           Surface(color = when {
-                                                              hasShift -> MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
-                                                              date == LocalDate.now() -> MaterialTheme.colorScheme.secondaryContainer
+                                                              date == LocalDate.now() -> Color(0xFF087BFA)
+                                                              hasShift -> Color(0xFF35B8FF).copy(alpha = 0.28f)
                                                               else -> Color.Transparent
-                                                          }, shape = RoundedCornerShape(14.dp), contentColor = MaterialTheme.colorScheme.onSurface) {
+                                                          }, shape = RoundedCornerShape(14.dp), contentColor = if (date == LocalDate.now()) Color.White else MaterialTheme.colorScheme.onSurface) {
                                                               Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                                                   Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                                                       Text(date.dayOfMonth.toString(), fontWeight = if (date == LocalDate.now() || hasShift) FontWeight.Bold else FontWeight.Normal)
@@ -983,7 +983,7 @@ jobs:
                                                         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                                             Text(tr("Почасовая оплата"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                                             Text(tr("Текущая ставка"), style = MaterialTheme.typography.bodyMedium)
-                                                            Text("$currencySymbol${"%.2f".format(Locale.US, hourlyRate)}" + tr(" € / ч").replace("€", currencySymbol), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+                                                            Text("$currencySymbol${"%.2f".format(Locale.US, hourlyRate)} / ${if (resolvedLanguage(appLanguage) == "lv") "st" else if (resolvedLanguage(appLanguage) == "en") "hr" else "ч"}", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
                                                             Text(tr("Новая ставка будет использоваться для новых смен. Для прошлых смен можно сохранить прежние значения или обновить ставку за последние 30 дней."))
                                                             Button(onClick = { showRateEditor = true }, shape = RoundedCornerShape(16.dp)) { Text(tr("Изменить ставку")) }
                                                         }
@@ -995,8 +995,8 @@ jobs:
                                                             Text(tr("Расчёт переработки"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                                             Text(tr("Выберите правило расчёта сверхурочных часов."))
                                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                                FilterChip(selected = overtimeMode == "shift", onClick = { overtimeMode = "shift"; scope.launch { activity.store.edit { it[overtimeModeKey] = "shift" } } }, label = { Text(tr("За смену")) })
-                                                                FilterChip(selected = overtimeMode == "week", onClick = { overtimeMode = "week"; scope.launch { activity.store.edit { it[overtimeModeKey] = "week" } } }, label = { Text(tr("За неделю")) })
+                                                                FilterChip(selected = overtimeMode == "shift", onClick = { overtimeMode = "shift"; scope.launch { activity.store.edit { it[overtimeModeKey] = "shift" } } }, label = { Text(tr("За смену")) }, colors = FilterChipDefaults.filterChipColors(containerColor = Color.Transparent, labelColor = MaterialTheme.colorScheme.onSurface, selectedContainerColor = Color(0xFF168BFF), selectedLabelColor = Color.White))
+                                                                FilterChip(selected = overtimeMode == "week", onClick = { overtimeMode = "week"; scope.launch { activity.store.edit { it[overtimeModeKey] = "week" } } }, label = { Text(tr("За неделю")) }, colors = FilterChipDefaults.filterChipColors(containerColor = Color.Transparent, labelColor = MaterialTheme.colorScheme.onSurface, selectedContainerColor = Color(0xFF168BFF), selectedLabelColor = Color.White))
                                                             }
                                                             OutlinedTextField(
                                                                 value = "%.1f".format(Locale.US, if (overtimeMode == "shift") dailyNormHours else weeklyNormHours),
