@@ -72,7 +72,7 @@ jobs:
                   minSdk = 26
                   targetSdk = 35
                   versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 23)
-                  versionName = "v1.1.0"
+                  versionName = "v1.1.1"
               }
 
               signingConfigs {
@@ -236,6 +236,15 @@ jobs:
               "Календарь" to mapOf("lv" to "Kalendārs", "en" to "Calendar"),
               "Смены" to mapOf("lv" to "Maiņas", "en" to "Shifts"),
               "Нет смен" to mapOf("lv" to "Nav maiņu", "en" to "No shifts"),
+              "Итог за день" to mapOf("lv" to "Dienas kopsavilkums", "en" to "Day summary"),
+              "Как рассчитано" to mapOf("lv" to "Aprēķina skaidrojums", "en" to "How it's calculated"),
+              "Разбор смены" to mapOf("lv" to "Maiņas aprēķins", "en" to "Shift breakdown"),
+              "Продолжительность" to mapOf("lv" to "Ilgums", "en" to "Duration"),
+              "Оплачиваемое время" to mapOf("lv" to "Apmaksātais laiks", "en" to "Paid time"),
+              "Ставка и множитель" to mapOf("lv" to "Likme un reizinātājs", "en" to "Rate and multiplier"),
+              "Перерыв вычтен" to mapOf("lv" to "Pārtraukums atskaitīts", "en" to "Break deducted"),
+              "Ночная смена" to mapOf("lv" to "Nakts maiņa", "en" to "Overnight shift"),
+              "Закрыть день" to mapOf("lv" to "Aizvērt dienu", "en" to "Close day"),
               "Дневная" to mapOf("lv" to "Dienas", "en" to "Day"),
               "Ночная" to mapOf("lv" to "Nakts", "en" to "Night"),
               "Повышенная" to mapOf("lv" to "Paaugstināta", "en" to "Higher rate"),
@@ -582,6 +591,9 @@ jobs:
               var showRateEditor by remember { mutableStateOf(false) }
               var showCurrencyPicker by remember { mutableStateOf(false) }
               var showOvertimeDetails by remember { mutableStateOf(false) }
+              var showDayPanel by remember { mutableStateOf(false) }
+              var showShiftBreakdown by remember { mutableStateOf(false) }
+              var breakdownShift by remember { mutableStateOf<Shift?>(null) }
               var overtimeMonth by remember { mutableStateOf(YearMonth.now()) }
               val overtimeModeKey = stringPreferencesKey("overtime_mode")
               val dailyNormKey = doublePreferencesKey("daily_norm_hours")
@@ -941,9 +953,16 @@ jobs:
                               val cardColor = if (dark) Color(0x554F86D0) else Color(0xBFEAF5FF)
                               val cardBorder = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f))
                               Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).verticalScroll(rememberScrollState())
-                                  .pointerInput(tab) {
+                                  .pointerInput(month) {
                                       var drag = 0f
-                                      detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
+                                      detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = {
+                                          if (kotlin.math.abs(drag) > 65f) {
+                                              month = if (drag < 0) month.plusMonths(1) else month.minusMonths(1)
+                                              selected = null
+                                              showDayPanel = false
+                                          }
+                                          drag = 0f
+                                      })
                                   }, horizontalAlignment = Alignment.CenterHorizontally) {
                                   Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
                                       Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -963,7 +982,8 @@ jobs:
                                           LazyVerticalGrid(columns = GridCells.Fixed(7), modifier = Modifier.heightIn(max = 360.dp).padding(top = 8.dp), contentPadding = PaddingValues(vertical = 3.dp)) {
                                               items(cells) { date ->
                                                   Box(Modifier.aspectRatio(1.05f).padding(2.dp).then(if (date != null) Modifier.clickable {
-                                                      selected = date
+                                                      if (selected == date && showDayPanel) showDayPanel = false
+                                                      else { selected = date; showDayPanel = true }
                                                   } else Modifier), contentAlignment = Alignment.Center) {
                                                       if (date != null) {
                                                           val hasShift = shifts.any { it.date == date.toString() }
@@ -986,39 +1006,51 @@ jobs:
                                       }
                                   }
                         Spacer(Modifier.height(12.dp))
-                                          Button(onClick = {
-                                              selected = selected ?: LocalDate.now()
-                                              editing = shifts.find { it.date == selected.toString() }
-                                              showEditor = true
-                                          }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(50.dp)) {
-                                              Icon(Icons.Default.Add, contentDescription = null)
-                                              Spacer(Modifier.width(8.dp))
-                                              Text(tr("Добавить смену"))
-                                          }
-
-                              Spacer(Modifier.height(12.dp))
                               val day = selected ?: LocalDate.now()
                               val dayShifts = shifts.filter { it.date == day.toString() }
-                              Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
-                                  Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                      Text(tr("Смены") + " · " + day.format(DateTimeFormatter.ofPattern("d MMMM", Locale.forLanguageTag(LocalAppLanguage.current))), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                      if (dayShifts.isEmpty()) Text(tr("Нет смен"))
-                                      dayShifts.forEach { shift ->
-                                          Surface(Modifier.fillMaxWidth().clickable { selected = day; editing = shift; showEditor = true }, shape = RoundedCornerShape(20.dp), color = Color(0xE6E3EFFF), contentColor = Color(0xFF14284A)) {
-                                              Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                              if (showDayPanel) {
+                                  Column(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(260)), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                      Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
+                                          Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                              Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                                   Column(Modifier.weight(1f)) {
-                                                      Text("${shift.start} – ${shift.end}", fontWeight = FontWeight.Bold)
-                                                      Text("${shift.paidMinutes() / 60} ${tr("ч")} ${shift.paidMinutes() % 60} ${tr("мин")} · ×${shift.multiplier}", style = MaterialTheme.typography.bodySmall)
+                                                      Text(tr("Итог за день"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                                      Text(day.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag(LocalAppLanguage.current))).replaceFirstChar { it.uppercase(Locale.forLanguageTag(LocalAppLanguage.current)) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                   }
-                                                  Text("$currencySymbol${"%.2f".format(Locale.US, shift.earnings())}", color = Color(0xFF0763D1), fontWeight = FontWeight.Bold)
+                                                  IconButton(onClick = { showDayPanel = false }) { Icon(Icons.Default.ArrowBack, contentDescription = tr("Закрыть день")) }
                                               }
-                                          }
-                                      }
-                                      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                          listOf(Color(0xFF35D07F) to "Дневная", Color(0xFF35B8FF) to "Ночная", Color(0xFFC06CF0) to "Повышенная").forEach { (color, label) ->
-                                              Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                                  Box(Modifier.size(9.dp).background(color, RoundedCornerShape(50)))
-                                                  Text(tr(label), style = MaterialTheme.typography.labelSmall)
+                                              val dayMinutes = dayShifts.sumOf { it.paidMinutes() }
+                                              val dayEarnings = dayShifts.sumOf { it.earnings() }
+                                              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                  Column(Modifier.weight(1f)) {
+                                                      Text(tr("Отработано"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                      Text("${dayMinutes / 60}:${(dayMinutes % 60).toString().padStart(2, '0')}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                                  }
+                                                  Column(Modifier.weight(1f)) {
+                                                      Text(tr("Заработок"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                      Text("$currencySymbol${"%.2f".format(Locale.US, dayEarnings)}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                                  }
+                                              }
+                                              if (dayShifts.isEmpty()) Text(tr("Нет смен"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                              dayShifts.forEach { shift ->
+                                                  HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                                                  Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                                      Text("${shift.start} – ${shift.end}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                                      Text("${shift.paidMinutes() / 60} ${tr("ч")} ${shift.paidMinutes() % 60} ${tr("мин")} · ×${shift.multiplier}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                      Text("$currencySymbol${"%.2f".format(Locale.US, shift.earnings())}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                                      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                          OutlinedButton(onClick = { editing = shift; showEditor = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp)) { Icon(Icons.Default.Edit, contentDescription = null); Spacer(Modifier.width(5.dp)); Text(tr("Изменить смену")) }
+                                                          Button(onClick = { breakdownShift = shift; showShiftBreakdown = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp)) { Text(tr("Как рассчитано")) }
+                                                      }
+                                                  }
+                                              }
+                                              Button(onClick = {
+                                                  editing = dayShifts.firstOrNull()
+                                                  showEditor = true
+                                              }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+                                                  Icon(Icons.Default.Add, contentDescription = null)
+                                                  Spacer(Modifier.width(8.dp))
+                                                  Text(if (dayShifts.isEmpty()) tr("Добавить смену") else tr("Изменить смену"))
                                               }
                                           }
                                       }
@@ -1140,6 +1172,31 @@ jobs:
                               editing?.let { save(shifts.filterNot { s -> s.date == it.date }) }
                               showEditor = false
                           }
+                      )
+                  }
+                  if (showShiftBreakdown && breakdownShift != null) {
+                      val item = breakdownShift!!
+                      val startMinutes = item.start.split(":").let { (it.getOrNull(0)?.toIntOrNull() ?: 0) * 60 + (it.getOrNull(1)?.toIntOrNull() ?: 0) }
+                      val endMinutes = item.end.split(":").let { (it.getOrNull(0)?.toIntOrNull() ?: 0) * 60 + (it.getOrNull(1)?.toIntOrNull() ?: 0) }
+                      val durationMinutes = (endMinutes - startMinutes).let { if (it < 0) it + 1440 else it }
+                      AlertDialog(
+                          onDismissRequest = { showShiftBreakdown = false },
+                          shape = RoundedCornerShape(26.dp),
+                          containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE),
+                          title = { Text(tr("Разбор смены")) },
+                          text = {
+                              Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                  Text("${item.start} – ${item.end}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                  Text("${tr("Продолжительность")}: ${durationMinutes / 60} ${tr("ч")} ${durationMinutes % 60} ${tr("мин")}")
+                                  Text("${tr("Перерыв вычтен")}: ${item.breakMinutes} ${tr("мин")}")
+                                  Text("${tr("Оплачиваемое время")}: ${item.paidMinutes() / 60} ${tr("ч")} ${item.paidMinutes() % 60} ${tr("мин")}")
+                                  Text("${tr("Ставка и множитель")}: $currencySymbol${"%.2f".format(Locale.US, item.rate)} × ${item.multiplier}")
+                                  HorizontalDivider()
+                                  Text("${tr("Заработок")}: $currencySymbol${"%.2f".format(Locale.US, item.earnings())}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                  if (endMinutes < startMinutes) Text(tr("Ночная смена"), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                              }
+                          },
+                          confirmButton = { TextButton(onClick = { showShiftBreakdown = false }) { Text(tr("Закрыть")) } }
                       )
                   }
                   if (showOvertimeDetails) {
