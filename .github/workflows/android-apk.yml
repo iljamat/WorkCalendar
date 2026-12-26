@@ -247,7 +247,7 @@ jobs:
           import java.util.Locale
 
           private val ComponentActivity.store by preferencesDataStore(name = "work_calendar")
-          private data class CloudUpdate(val version: String, val versionCode: Long, val notes: String, val apkUrl: String)
+          data class CloudUpdate(val version: String, val versionCode: Long, val notes: String, val apkUrl: String)
           private data class ActiveShift(val startMillis: Long, val date: String, val start: String, val breakStartMillis: Long, val breakTotalMillis: Long, val rate: Double)
           private val LocalAppLanguage = compositionLocalOf { "ru" }
           @Composable private fun tr(value: String): String {
