@@ -2,13 +2,27 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Опубликовать эту сборку как одобренное обновление"
+        required: true
+        type: boolean
+        default: false
+      release_version:
+        description: "Версия для публикации, например v1.1.2"
+        required: false
+        type: string
+      release_notes:
+        description: "Краткое описание изменений для пользователей"
+        required: false
+        type: string
   push:
     branches: [main]
     paths:
       - '.github/workflows/android-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -72,7 +86,7 @@ jobs:
                   minSdk = 26
                   targetSdk = 35
                   versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 23)
-                  versionName = "v1.1.1"
+                  versionName = System.getenv("APP_VERSION_NAME") ?: "v1.1.1"
               }
 
               signingConfigs {
@@ -1549,7 +1563,18 @@ jobs:
           echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
           echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
 
+      - name: Validate approved release inputs
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true }}
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: |
+          test -n "$RELEASE_VERSION" || (echo "Release version is required" && exit 1)
+          test -n "$RELEASE_NOTES" || (echo "Release notes are required" && exit 1)
+
       - name: Build debug APK
+        env:
+          APP_VERSION_NAME: ${{ inputs.release_version || 'v1.1.1' }}
         run: ./gradle-8.9/bin/gradle --no-daemon assembleDebug
 
       - name: Upload APK
@@ -1559,3 +1584,28 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish approved release
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: workcalendar-${{ inputs.release_version }}
+          name: WorkCalendar ${{ inputs.release_version }}
+          body: ${{ inputs.release_notes }}
+          files: app/build/outputs/apk/debug/app-debug.apk
+          make_latest: true
+          fail_on_unmatched_files: true
+
+      - name: Update approved release manifest
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true }}
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+          APK_URL: https://github.com/${{ github.repository }}/releases/download/workcalendar-${{ inputs.release_version }}/app-debug.apk
+        run: |
+          jq -n --arg version "$RELEASE_VERSION" --arg notes "$RELEASE_NOTES" --arg url "$APK_URL" --arg published "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson versionCode "$GITHUB_RUN_NUMBER" '{enabled:true, version:$version, versionCode:$versionCode, notes:$notes, apkUrl:$url, publishedAt:$published}' > update.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update.json
+          git commit -m "Publish approved WorkCalendar update $RELEASE_VERSION"
+          git push
