@@ -1,8 +1,9 @@
 {
-  "enabled": false,
-  "version": "",
-  "versionCode": 0,
-  "notes": "",
-  "apkUrl": "",
-  "publishedAt": ""
+  "enabled": true,
+  "version": "v1.1.2",
+  "versionCode": 79,
+  "notes": "Полная адаптация интерфейса под выбранный акцентный цвет",
+  "apkUrl": "https://github.com/iljamat/WorkCalendar/releases/download/workcalendar-v1.1.2/app-debug.apk",
+  "sha256": "5187be3dbffdc5903e3ee79cbc5a592b756ca81c4f6dd30a7d5612a54c941364",
+  "publishedAt": "2026-12-26T16:46:49Z"
 }
