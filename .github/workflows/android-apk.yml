@@ -135,6 +135,7 @@ jobs:
 
           cat > app/src/main/AndroidManifest.xml <<'MANIFEST'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
               <application
                   android:allowBackup="true"
                   android:label="WorkCalendar"
@@ -158,7 +159,14 @@ jobs:
           package com.iljamat.workcalendar
 
           import android.os.Bundle
+          import android.content.Intent
+          import android.net.Uri
           import androidx.activity.ComponentActivity
+          import androidx.lifecycle.lifecycleScope
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.withContext
+          import java.net.HttpURLConnection
+          import java.net.URL
           import androidx.activity.compose.setContent
           import androidx.compose.foundation.clickable
           import androidx.compose.animation.AnimatedContent
@@ -239,6 +247,7 @@ jobs:
           import java.util.Locale
 
           private val ComponentActivity.store by preferencesDataStore(name = "work_calendar")
+          private data class CloudUpdate(val version: String, val versionCode: Long, val notes: String, val apkUrl: String)
           private data class ActiveShift(val startMillis: Long, val date: String, val start: String, val breakStartMillis: Long, val breakTotalMillis: Long, val rate: Double)
           private val LocalAppLanguage = compositionLocalOf { "ru" }
           @Composable private fun tr(value: String): String {
@@ -246,6 +255,10 @@ jobs:
               return if (language == "ru") value else appTranslations[value]?.get(language) ?: value
           }
           private val appTranslations = mapOf(
+              "Доступно обновление" to mapOf("lv" to "Pieejams atjauninājums", "en" to "Update available"),
+              "Обновление опубликовано разработчиком и готово к установке." to mapOf("lv" to "Izstrādātājs ir publicējis atjauninājumu, un tas ir gatavs instalēšanai.", "en" to "The developer has published an update and it is ready to install."),
+              "Скачать обновление" to mapOf("lv" to "Lejupielādēt atjauninājumu", "en" to "Download update"),
+              "Позже" to mapOf("lv" to "Vēlāk", "en" to "Later"),
               "Главная" to mapOf("lv" to "Sākums", "en" to "Home"),
               "Календарь" to mapOf("lv" to "Kalendārs", "en" to "Calendar"),
               "Смены" to mapOf("lv" to "Maiņas", "en" to "Shifts"),
@@ -457,9 +470,59 @@ jobs:
           }
 
           class MainActivity : ComponentActivity() {
+              var availableUpdate by mutableStateOf<CloudUpdate?>(null)
+                  private set
+
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
+                  checkApprovedUpdate()
                   setContent { WorkCalendarApp(this) }
+              }
+
+              private fun checkApprovedUpdate() {
+                  lifecycleScope.launch {
+                      val update = withContext(Dispatchers.IO) {
+                          try {
+                              val connection = (URL("https://raw.githubusercontent.com/iljamat/WorkCalendar/main/update.json").openConnection() as HttpURLConnection).apply {
+                                  connectTimeout = 5000
+                                  readTimeout = 5000
+                                  setRequestProperty("Cache-Control", "no-cache")
+                                  requestMethod = "GET"
+                              }
+                              try {
+                                  if (connection.responseCode != HttpURLConnection.HTTP_OK) return@withContext null
+                                  val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                                  if (!json.optBoolean("enabled", false)) return@withContext null
+                                  val version = json.optString("version", "")
+                                  val versionCode = json.optLong("versionCode", 0L)
+                                  val notes = json.optString("notes", "")
+                                  val apkUrl = json.optString("apkUrl", "")
+                                  val installedCode = if (android.os.Build.VERSION.SDK_INT >= 28) packageManager.getPackageInfo(packageName, 0).longVersionCode else packageManager.getPackageInfo(packageName, 0).versionCode.toLong()
+                                  if (version.isBlank() || apkUrl.isBlank() || versionCode <= installedCode) return@withContext null
+                                  CloudUpdate(version, versionCode, notes, apkUrl)
+                              } finally {
+                                  connection.disconnect()
+                              }
+                          } catch (_: Exception) { null }
+                      }
+                      if (update != null) {
+                          val dismissed = store.data.first()[stringPreferencesKey("dismissed_update_version")]
+                          if (dismissed != update.version) availableUpdate = update
+                      }
+                  }
+              }
+
+              fun dismissUpdate(update: CloudUpdate) {
+                  availableUpdate = null
+                  lifecycleScope.launch {
+                      store.edit { it[stringPreferencesKey("dismissed_update_version")] = update.version }
+                  }
+              }
+
+              fun openUpdate(update: CloudUpdate) {
+                  try {
+                      startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.apkUrl)))
+                  } catch (_: Exception) { }
               }
           }
 
@@ -1265,6 +1328,27 @@ jobs:
                               }
                           },
                           confirmButton = { TextButton(onClick = { showCurrencyPicker = false }) { Text(tr("Закрыть")) } }
+                      )
+                  }
+                  activity.availableUpdate?.let { update ->
+                      AlertDialog(
+                          onDismissRequest = { activity.dismissUpdate(update) },
+                          shape = RoundedCornerShape(26.dp),
+                          containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE),
+                          title = { Text(tr("Доступно обновление")) },
+                          text = {
+                              Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                  Text("WorkCalendar ${update.version}", fontWeight = FontWeight.Bold)
+                                  Text(update.notes)
+                                  Text(tr("Обновление опубликовано разработчиком и готово к установке."), style = MaterialTheme.typography.bodySmall)
+                              }
+                          },
+                          confirmButton = {
+                              TextButton(onClick = { activity.openUpdate(update); activity.dismissUpdate(update) }) { Text(tr("Скачать обновление")) }
+                          },
+                          dismissButton = {
+                              TextButton(onClick = { activity.dismissUpdate(update) }) { Text(tr("Позже")) }
+                          }
                       )
                   }
                   if (showFinishShiftConfirm) {
