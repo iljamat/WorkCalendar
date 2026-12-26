@@ -376,6 +376,8 @@ jobs:
               "Сейчас" to mapOf("lv" to "Tagad", "en" to "Now"),
               "Новая смена" to mapOf("lv" to "Jauna maiņa", "en" to "New shift"),
               "Изменить смену" to mapOf("lv" to "Rediģēt maiņu", "en" to "Edit shift"),
+              "Удалить смену?" to mapOf("lv" to "Dzēst maiņu?", "en" to "Delete this shift?"),
+              "Это действие нельзя отменить." to mapOf("lv" to "Šo darbību nevar atsaukt.", "en" to "This action cannot be undone."),
               "Начало" to mapOf("lv" to "Sākums", "en" to "Start"),
               "Окончание" to mapOf("lv" to "Beigas", "en" to "End"),
               "Перерыв, минут" to mapOf("lv" to "Pārtraukums, min", "en" to "Break, minutes"),
@@ -753,6 +755,7 @@ jobs:
               var showDayPanel by remember { mutableStateOf(false) }
               var showShiftBreakdown by remember { mutableStateOf(false) }
               var breakdownShift by remember { mutableStateOf<Shift?>(null) }
+              var deleteConfirmShift by remember { mutableStateOf<Shift?>(null) }
               var overtimeMonth by remember { mutableStateOf(YearMonth.now()) }
               val overtimeModeKey = stringPreferencesKey("overtime_mode")
               val dailyNormKey = doublePreferencesKey("daily_norm_hours")
@@ -1198,7 +1201,12 @@ jobs:
                                               dayShifts.forEach { shift ->
                                                   HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                                                   Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                                      Text("${shift.start} – ${shift.end}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                                      Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                                           Text("${shift.start} – ${shift.end}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                                           IconButton(onClick = { deleteConfirmShift = shift }, modifier = Modifier.size(40.dp)) {
+                                                               Icon(Icons.Default.Delete, contentDescription = tr("Удалить"), tint = Color(0xFFFF6B75))
+                                                           }
+                                                       }
                                                       Text("${shift.paidMinutes() / 60} ${tr("ч")} ${shift.paidMinutes() % 60} ${tr("мин")} · ×${shift.multiplier}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                       Text("$currencySymbol${"%.2f".format(Locale.US, shift.earnings())}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                                       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1384,7 +1392,25 @@ jobs:
                            }
                       )
                   }
-                  if (showShiftBreakdown && breakdownShift != null) {
+                  if (deleteConfirmShift != null) {
+                       val target = deleteConfirmShift!!
+                       AlertDialog(
+                           onDismissRequest = { deleteConfirmShift = null },
+                           shape = RoundedCornerShape(26.dp),
+                           containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE),
+                           title = { Text(tr("Удалить смену?")) },
+                           text = { Text("${target.start} – ${target.end}\n${tr("Это действие нельзя отменить.")}") },
+                           confirmButton = {
+                               TextButton(onClick = {
+                                   val index = shifts.indexOf(target)
+                                   if (index >= 0) save(shifts.toMutableList().apply { removeAt(index) })
+                                   deleteConfirmShift = null
+                               }) { Text(tr("Удалить"), color = Color(0xFFE5485D)) }
+                           },
+                           dismissButton = { TextButton(onClick = { deleteConfirmShift = null }) { Text(tr("Отмена")) } }
+                       )
+                   }
+                   if (showShiftBreakdown && breakdownShift != null) {
                       val item = breakdownShift!!
                       val startMinutes = item.start.split(":").let { (it.getOrNull(0)?.toIntOrNull() ?: 0) * 60 + (it.getOrNull(1)?.toIntOrNull() ?: 0) }
                       val endMinutes = item.end.split(":").let { (it.getOrNull(0)?.toIntOrNull() ?: 0) * 60 + (it.getOrNull(1)?.toIntOrNull() ?: 0) }
