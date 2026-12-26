@@ -566,6 +566,8 @@ jobs:
               var onboardingCompleted by remember { mutableStateOf(false) }
               var dataLoaded by remember { mutableStateOf(false) }
               var showLanguagePicker by remember { mutableStateOf(false) }
+              var versionTapCount by remember { mutableIntStateOf(0) }
+              var showDeveloperMenu by remember { mutableStateOf(false) }
               val themeKey = stringPreferencesKey("app_theme")
               val currencyKey = stringPreferencesKey("currency")
               var currency by remember { mutableStateOf("EUR") }
@@ -1103,7 +1105,7 @@ jobs:
                                               .getPackageInfo(androidx.compose.ui.platform.LocalContext.current.packageName, 0)
                                           packageInfo.versionName
                                       }.getOrNull().orEmpty(),
-                                      modifier = Modifier.fillMaxWidth().padding(bottom = 26.dp),
+                                      modifier = Modifier.fillMaxWidth().padding(bottom = 26.dp).clickable { versionTapCount++; if (versionTapCount >= 7) { versionTapCount = 0; showDeveloperMenu = true } },
                                       textAlign = TextAlign.Center,
                                       style = MaterialTheme.typography.labelSmall,
                                       color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
@@ -1205,6 +1207,16 @@ jobs:
                       containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE)
                   )
               }
+              if (showDeveloperMenu) {
+                  AlertDialog(onDismissRequest = { showDeveloperMenu = false },
+                      title = { Text("Дополнительные возможности") },
+                      text = { TextButton(onClick = {
+                          showDeveloperMenu = false
+                          onboardingCompleted = false
+                          scope.launch { activity.store.edit { it[onboardingDoneKey] = false } }
+                      }) { Text("Принудительно открыть начальную настройку") } },
+                      confirmButton = { TextButton(onClick = { showDeveloperMenu = false }) { Text("Закрыть") } })
+              }
               if (showRateEditor) {
                       RateDialog(
                           currentRate = hourlyRate,
@@ -1294,14 +1306,14 @@ jobs:
                                   }
                               }
                           }
-                          1 -> OutlinedTextField(value = name, onValueChange = { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (lang == "en") "Name" else if (lang == "lv") "Vārds" else tr("Имя")) }, placeholder = { Text(if (lang == "en") "Your name" else if (lang == "lv") "Jūsu vārds" else tr("Ваше имя")) }, singleLine = true, shape = RoundedCornerShape(28.dp))
+                          1 -> OutlinedTextField(value = name, onValueChange = { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (lang == "en") "Name" else if (lang == "lv") "Vārds" else tr("Имя")) }, placeholder = { Text(if (lang == "en") "Your name" else if (lang == "lv") "Jūsu vārds" else tr("Ваше имя")) }, singleLine = true, shape = RoundedCornerShape(28.dp), textStyle = MaterialTheme.typography.bodyLarge.copy(color = white), colors = OutlinedTextFieldDefaults.colors(focusedTextColor = white, unfocusedTextColor = white, cursorColor = accent, focusedLabelColor = accent, unfocusedLabelColor = muted, focusedBorderColor = accent, unfocusedBorderColor = Color(0xFF65758D), focusedPlaceholderColor = muted, unfocusedPlaceholderColor = muted))
                           2 -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                               Row(Modifier.fillMaxWidth().background(card, RoundedCornerShape(28.dp)).padding(5.dp)) {
                                   listOf("net" to if (lang == "en") "Net" else if (lang == "lv") "Neto" else tr("Нетто (на руки)"), "gross" to if (lang == "en") "Gross" else if (lang == "lv") "Bruto" else tr("Брутто (до налогов)")).forEach { item ->
                                       Box(Modifier.weight(1f).background(if (rateType == item.first) accent else Color.Transparent, RoundedCornerShape(24.dp)).clickable { rateType = item.first }.padding(vertical = 16.dp), contentAlignment = Alignment.Center) { Text(item.second, color = if (rateType == item.first) Color(0xFF34205E) else white, textAlign = TextAlign.Center) }
                                   }
                               }
-                              OutlinedTextField(value = rate, onValueChange = { rate = it.replace(',', '.').filter { ch -> ch.isDigit() || ch == '.' } }, modifier = Modifier.fillMaxWidth(), label = { Text(if (lang == "en") "Rate, € per hour" else if (lang == "lv") "Likme, € stundā" else tr("Ставка, € в час")) }, placeholder = { Text("0.00") }, singleLine = true, shape = RoundedCornerShape(28.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                              OutlinedTextField(value = rate, onValueChange = { rate = it.replace(',', '.').filter { ch -> ch.isDigit() || ch == '.' } }, modifier = Modifier.fillMaxWidth(), label = { Text(if (lang == "en") "Rate, € per hour" else if (lang == "lv") "Likme, € stundā" else tr("Ставка, € в час")) }, placeholder = { Text("0.00") }, singleLine = true, shape = RoundedCornerShape(28.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), textStyle = MaterialTheme.typography.bodyLarge.copy(color = white), colors = OutlinedTextFieldDefaults.colors(focusedTextColor = white, unfocusedTextColor = white, cursorColor = accent, focusedLabelColor = accent, unfocusedLabelColor = muted, focusedBorderColor = accent, unfocusedBorderColor = Color(0xFF65758D), focusedPlaceholderColor = muted, unfocusedPlaceholderColor = muted))
                           }
                           3 -> Column(Modifier.fillMaxWidth().background(card, RoundedCornerShape(28.dp)).padding(22.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                               listOf(tr("Язык") to languageName(language), tr("Имя") to name.ifBlank { "—" }, tr("Ставка") to (rate.ifBlank { "0.00" } + tr(" € / ч")), tr("Тип ставки") to if (rateType == "net") tr("Нетто") else tr("Брутто")).forEachIndexed { index, item ->
