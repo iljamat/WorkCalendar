@@ -664,19 +664,19 @@ jobs:
               }
               val glassScheme = if (dark) {
                   darkColorScheme(
-                      primary = Color(0xFF9CCBFF),
-                      background = Color(0xFF0B1424),
-                      surface = Color(0xD91C2B42),
-                      surfaceVariant = Color(0xAA30445F),
-                      onSurface = Color(0xFFF2F6FF)
+                      primary = Color(0xFF35B6FF),
+                      background = Color(0xFF071A35),
+                      surface = Color(0xB32A5B91),
+                      surfaceVariant = Color(0x884A78A8),
+                      onSurface = Color(0xFFF4F8FF)
                   )
               } else {
                   lightColorScheme(
-                      primary = Color(0xFF356BB5),
-                      background = Color(0xFFF0F5FC),
-                      surface = Color(0xDFFFFFFF),
-                      surfaceVariant = Color(0xBFFFFFFF),
-                      onSurface = Color(0xFF18263A)
+                      primary = Color(0xFF087BFA),
+                      background = Color(0xFFDCEBFA),
+                      surface = Color(0xBFEAF5FF),
+                      surfaceVariant = Color(0x88D9ECFF),
+                      onSurface = Color(0xFF14243A)
                   )
               }
 
@@ -705,8 +705,8 @@ jobs:
                   Scaffold(
                       modifier = Modifier.fillMaxSize().background(
                           Brush.linearGradient(
-                              if (dark) listOf(Color(0xFF050A13), Color(0xFF091321), Color(0xFF050B15))
-                              else listOf(Color(0xFFDCE6F3), Color(0xFFE8EFF8), Color(0xFFD5E1F0))
+                              if (dark) listOf(Color(0xFF04132B), Color(0xFF0A2E59), Color(0xFF061A35))
+                              else listOf(Color(0xFFC8E2FA), Color(0xFFE8F4FF), Color(0xFFBBD8F2))
                           )
                       ),
                       containerColor = Color.Transparent,
@@ -719,9 +719,9 @@ jobs:
                           ) {
                               Surface(
                                   modifier = Modifier.fillMaxWidth(0.90f).height(76.dp),
-                                  color = if (dark) Color(0xCC17191F) else Color(0xCCF8FAFE),
+                                  color = if (dark) Color(0x99051B38) else Color(0x99EAF5FF),
                                   shape = RoundedCornerShape(50.dp),
-                                  border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.16f) else Color(0xFFD8E2F0).copy(alpha = 0.8f)),
+                                  border = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.38f else 0.82f)),
                                   shadowElevation = 12.dp
                               ) {
                                   BoxWithConstraints(Modifier.fillMaxSize().padding(5.dp)) {
@@ -735,8 +735,7 @@ jobs:
                                           Modifier.offset(x = indicatorOffset)
                                               .size(width = itemWidth, height = 66.dp)
                                               .background(
-                                                  if (dark) Color(0xFF41434B).copy(alpha = 0.92f)
-                                                  else MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                                                  Brush.linearGradient(listOf(Color(0xFF55C8FF), Color(0xFF087BFA), Color(0xFF1558C8))),
                                                   RoundedCornerShape(50.dp)
                                               )
                                       )
@@ -764,7 +763,7 @@ jobs:
                       }
                   ) { padding ->
                       CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                      Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+                      Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding())) {
                           AnimatedContent(
                               targetState = tab,
                               modifier = Modifier.fillMaxSize(),
@@ -791,9 +790,9 @@ jobs:
                               val animatedMinutes by androidx.compose.animation.core.animateFloatAsState(minutes.toFloat(), animationSpec = tween(650), label = "hoursCounter")
                               val animatedMoney by androidx.compose.animation.core.animateFloatAsState(money.toFloat(), animationSpec = tween(700), label = "moneyCounter")
                               val animatedProgress by androidx.compose.animation.core.animateFloatAsState(monthProgress, animationSpec = tween(800), label = "monthProgress")
-                              val cardColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE)
-                              val cardBorder = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.18f) else Color(0xFFD8E2F0))
-                              Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp).pointerInput(tab) {
+                              val cardColor = if (dark) Color(0xAA2A5B91) else Color(0x99EAF5FF)
+                              val cardBorder = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f))
+                              Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp).verticalScroll(rememberScrollState()).pointerInput(tab) {
                                   var drag = 0f
                                   detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
                               }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -900,8 +899,8 @@ jobs:
               }
                               }
                           } else if (page == 1) {
-                              val cardColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE)
-                              val cardBorder = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.18f) else Color(0xFFD8E2F0))
+                              val cardColor = if (dark) Color(0xAA2A5B91) else Color(0x99EAF5FF)
+                              val cardBorder = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f))
                               Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp)
                                   .pointerInput(tab) {
                                       var drag = 0f
@@ -933,7 +932,7 @@ jobs:
                                                           val hasShift = shifts.any { it.date == date.toString() }
                                                           Surface(color = when {
                                                               hasShift -> MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
-                                                              date == LocalDate.now() -> MaterialTheme.colorScheme.secondaryContainer
+                                                              date == LocalDate.now() -> MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
                                                               else -> Color.Transparent
                                                           }, shape = RoundedCornerShape(14.dp), contentColor = MaterialTheme.colorScheme.onSurface) {
                                                               Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
