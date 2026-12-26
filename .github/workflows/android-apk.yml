@@ -514,9 +514,6 @@ jobs:
 
               fun dismissUpdate(update: CloudUpdate) {
                   availableUpdate = null
-                  lifecycleScope.launch {
-                      store.edit { it[stringPreferencesKey("dismissed_update_version")] = update.version }
-                  }
               }
 
               fun openUpdate(update: CloudUpdate) {
