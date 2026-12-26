@@ -505,10 +505,7 @@ jobs:
                               }
                           } catch (_: Exception) { null }
                       }
-                      if (update != null) {
-                          val dismissed = store.data.first()[stringPreferencesKey("dismissed_update_version")]
-                          if (dismissed != update.version) availableUpdate = update
-                      }
+                      if (update != null) availableUpdate = update
                   }
               }
 
