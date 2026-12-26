@@ -296,6 +296,8 @@ jobs:
               "Ночная" to mapOf("lv" to "Nakts", "en" to "Night"),
               "Повышенная" to mapOf("lv" to "Paaugstināta", "en" to "Higher rate"),
               "Системная" to mapOf("lv" to "Sistēmas", "en" to "System"),
+              "Акцентный цвет" to mapOf("lv" to "Akcenta krāsa", "en" to "Accent colour"),
+              "Выберите цвет приложения" to mapOf("lv" to "Izvēlieties lietotnes krāsu", "en" to "Choose the app colour"),
               "Текущий месяц" to mapOf("lv" to "Šis mēnesis", "en" to "Current month"),
               "Настройки" to mapOf("lv" to "Iestatījumi", "en" to "Settings"),
               "Добро пожаловать!" to mapOf("lv" to "Laipni lūdzam!", "en" to "Welcome!"),
@@ -727,6 +729,14 @@ jobs:
               var showDeveloperMenu by remember { mutableStateOf(false) }
               val themeKey = stringPreferencesKey("app_theme")
               val currencyKey = stringPreferencesKey("currency")
+              val accentColorKey = stringPreferencesKey("accent_color")
+              val accentPalette = listOf(
+                  "Синий" to "#168BFF", "Фиолетовый" to "#9B6DFF", "Бирюзовый" to "#00BFA6",
+                  "Зелёный" to "#35B86B", "Оранжевый" to "#FF9F43", "Красный" to "#F05D6C",
+                  "Розовый" to "#E56BBF", "Голубой" to "#36BDEB"
+              )
+              var accentHex by remember { mutableStateOf("#168BFF") }
+              val accentColor = Color(android.graphics.Color.parseColor(accentHex))
               var currency by remember { mutableStateOf("EUR") }
               var themeMode by remember { mutableStateOf("system") }
               val systemDark = isSystemInDarkTheme()
@@ -752,7 +762,7 @@ jobs:
               val homeOrderKey = stringPreferencesKey("home_card_order")
               val settingsOrderKey = stringPreferencesKey("settings_card_order")
               val defaultHomeOrder = listOf("welcome", "timer", "summary", "overtime", "progress")
-              val defaultSettingsOrder = listOf("rate", "overtime", "currency", "language", "theme")
+              val defaultSettingsOrder = listOf("rate", "overtime", "currency", "language", "theme", "accent")
               var homeOrder by remember { mutableStateOf(defaultHomeOrder) }
               var settingsOrder by remember { mutableStateOf(defaultSettingsOrder) }
               fun normalizedOrder(raw: String?, defaults: List<String>): List<String> {
@@ -778,6 +788,7 @@ jobs:
                   activeShift = runCatching { prefs[activeShiftKey]?.let { raw -> val o = JSONObject(raw); ActiveShift(o.getLong("startMillis"), o.getString("date"), o.getString("start"), o.optLong("breakStartMillis", 0L), o.optLong("breakTotalMillis", 0L), o.optDouble("rate", prefs[rateKey] ?: 12.0)) } }.getOrNull()
                   themeMode = prefs[themeKey] ?: "system"
                   currency = prefs[currencyKey] ?: "EUR"
+                  accentHex = prefs[accentColorKey] ?: "#168BFF"
                   overtimeMode = prefs[overtimeModeKey] ?: "shift"
                   dailyNormHours = prefs[dailyNormKey] ?: 8.0
                   weeklyNormHours = prefs[weeklyNormKey] ?: 40.0
@@ -857,7 +868,7 @@ jobs:
               }
               val glassScheme = if (dark) {
                   darkColorScheme(
-                      primary = Color(0xFF1E90FF), onPrimary = Color.White, secondaryContainer = Color(0xFF087BFA), onSecondaryContainer = Color.White, onSurfaceVariant = Color(0xFFD5E4FA), outline = Color(0x99FFFFFF),
+                      primary = accentColor, onPrimary = Color.White, secondary = accentColor, secondaryContainer = accentColor, onSecondary = Color.White, onSecondaryContainer = Color.White, onSurfaceVariant = Color(0xFFD5E4FA), outline = Color(0x99FFFFFF),
                       background = Color(0xFF071A36),
                       surface = Color(0xB32A5B91),
                       surfaceVariant = Color(0x995B91C7),
@@ -865,7 +876,10 @@ jobs:
                   )
               } else {
                   lightColorScheme(
-                      primary = Color(0xFF087BFA),
+                      primary = accentColor,
+                      secondary = accentColor,
+                      secondaryContainer = accentColor,
+                      onSecondaryContainer = Color.White,
                       background = Color(0xFFE7F2FF),
                       surface = Color(0xD9DFF0FF),
                       surfaceVariant = Color(0xB3C5E1FA),
@@ -1258,6 +1272,32 @@ jobs:
                   }
                   "language" -> {
                       SettingsRow(Icons.Default.Language, tr("Язык приложения"), languageName(appLanguage), dark) { showLanguagePicker = true }
+                  }
+                  "accent" -> {
+                      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                          SettingsRow(Icons.Default.Palette, tr("Акцентный цвет"), "", dark) { }
+                          Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0x554F86D0) else Color(0xBFEAF5FF)), border = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f)), elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
+                              Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                  Text(tr("Выберите цвет приложения"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                      accentPalette.forEach { (name, hex) ->
+                                          val swatch = Color(android.graphics.Color.parseColor(hex))
+                                          Box(
+                                              Modifier.size(34.dp).clip(RoundedCornerShape(50)).background(swatch)
+                                                  .border(if (accentHex == hex) 3.dp else 1.dp, if (accentHex == hex) MaterialTheme.colorScheme.onSurface else Color.White.copy(alpha = 0.7f), RoundedCornerShape(50))
+                                                  .clickable {
+                                                      accentHex = hex
+                                                      scope.launch { activity.store.edit { it[accentColorKey] = hex } }
+                                                  },
+                                              contentAlignment = Alignment.Center
+                                          ) {
+                                              if (accentHex == hex) Text("✓", color = Color.White, fontWeight = FontWeight.Bold)
+                                          }
+                                      }
+                                  }
+                              }
+                          }
+                      }
                   }
                   "theme" -> {
                   Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0x554F86D0) else Color(0xBFEAF5FF), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f)), elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
