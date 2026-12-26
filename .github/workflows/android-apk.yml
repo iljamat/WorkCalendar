@@ -737,6 +737,7 @@ jobs:
               )
               var accentHex by remember { mutableStateOf("#168BFF") }
               val accentColor = Color(android.graphics.Color.parseColor(accentHex))
+              fun themed(base: Color, strength: Float): Color = androidx.compose.ui.graphics.lerp(base, accentColor, strength)
               var currency by remember { mutableStateOf("EUR") }
               var themeMode by remember { mutableStateOf("system") }
               val systemDark = isSystemInDarkTheme()
@@ -912,8 +913,8 @@ jobs:
                   Scaffold(
                       modifier = Modifier.fillMaxSize().background(
                           Brush.linearGradient(
-                              if (dark) listOf(Color(0xFF0A2A5E), Color(0xFF1B4C92), Color(0xFF4F86CC))
-                              else listOf(Color(0xFFB7D9F8), Color(0xFFE7F3FF), Color(0xFF9FC8EF))
+                              if (dark) listOf(themed(Color(0xFF0A2A5E), 0.48f), themed(Color(0xFF1B4C92), 0.42f), themed(Color(0xFF4F86CC), 0.36f))
+                              else listOf(themed(Color(0xFFB7D9F8), 0.18f), themed(Color(0xFFE7F3FF), 0.10f), themed(Color(0xFF9FC8EF), 0.22f))
                           )
                       ).drawWithContent {
                   val w = size.width; val h = size.height
@@ -922,7 +923,7 @@ jobs:
                           moveTo(0f, h * y); cubicTo(w * 0.35f, h * (y + 0.12f), w * 0.6f, h * (y - 0.16f), w, h * (y - 0.1f))
                           lineTo(w, h); lineTo(0f, h); close()
                       }
-                      drawPath(wave, Color(0xFF9CCBFF).copy(alpha = a))
+                      drawPath(wave, themed(Color(0xFF9CCBFF), 0.42f).copy(alpha = a))
                   }
                   drawContent()
               },
@@ -952,7 +953,7 @@ jobs:
                                           Modifier.offset(x = indicatorOffset)
                                               .size(width = itemWidth, height = 66.dp)
                                               .background(
-                                                  Brush.linearGradient(listOf(Color(0xFF65C8FF), Color(0xFF087BFA), Color(0xFF1558C8))),
+                                                  Brush.linearGradient(listOf(themed(Color(0xFF65C8FF), 0.30f), accentColor, themed(Color(0xFF1558C8), 0.22f))),
                                                   RoundedCornerShape(50.dp)
                                               )
                                       )
@@ -1006,14 +1007,14 @@ jobs:
                               val animatedMinutes by androidx.compose.animation.core.animateFloatAsState(minutes.toFloat(), animationSpec = tween(650), label = "hoursCounter")
                               val animatedMoney by androidx.compose.animation.core.animateFloatAsState(money.toFloat(), animationSpec = tween(700), label = "moneyCounter")
                               val animatedProgress by androidx.compose.animation.core.animateFloatAsState(monthProgress, animationSpec = tween(800), label = "monthProgress")
-                              val cardColor = if (dark) Color(0x554F86D0) else Color(0xBFEAF5FF)
+                              val cardColor = if (dark) themed(Color(0x554F86D0), 0.32f) else themed(Color(0xBFEAF5FF), 0.14f)
                               val cardBorder = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f))
                               Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp).verticalScroll(rememberScrollState()).pointerInput(tab) {
                                   var drag = 0f
                                   detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
                               }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                   Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                  Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFF087BFA), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.55f))) { Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.padding(9.dp), tint = Color.White) }
+                                  Surface(shape = RoundedCornerShape(14.dp), color = accentColor, border = BorderStroke(1.dp, Color.White.copy(alpha = 0.55f))) { Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.padding(9.dp), tint = Color.White) }
                                   Text("WorkCalendar", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                               }
                               homeOrder.forEach { cardId ->
@@ -1112,7 +1113,7 @@ jobs:
                                    Spacer(Modifier.height(136.dp))
                                }
                            } else if (page == 1) {
-                              val cardColor = if (dark) Color(0x554F86D0) else Color(0xBFEAF5FF)
+                              val cardColor = if (dark) themed(Color(0x554F86D0), 0.32f) else themed(Color(0xBFEAF5FF), 0.14f)
                               val cardBorder = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f))
                               Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).verticalScroll(rememberScrollState())
                                   .pointerInput(month) {
@@ -1150,7 +1151,7 @@ jobs:
                                                       if (date != null) {
                                                           val hasShift = shifts.any { it.date == date.toString() }
                                                           Surface(color = when {
-                                                              date == (selected ?: LocalDate.now()) -> Color(0xFF087BFA)
+                                                              date == (selected ?: LocalDate.now()) -> accentColor
                                                               date == LocalDate.now() -> Color.White.copy(alpha = 0.18f)
                                                               else -> Color.Transparent
                                                           }, shape = RoundedCornerShape(14.dp), contentColor = if (date == (selected ?: LocalDate.now())) Color.White else MaterialTheme.colorScheme.onSurface) {
@@ -1247,8 +1248,8 @@ jobs:
                                                             Text(tr("Расчёт переработки"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                                             Text(tr("Выберите правило расчёта сверхурочных часов."))
                                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                                FilterChip(selected = overtimeMode == "shift", onClick = { overtimeMode = "shift"; scope.launch { activity.store.edit { it[overtimeModeKey] = "shift" } } }, label = { Text(tr("За смену")) }, colors = FilterChipDefaults.filterChipColors(containerColor = Color.Transparent, labelColor = MaterialTheme.colorScheme.onSurface, selectedContainerColor = Color(0xFF168BFF), selectedLabelColor = Color.White))
-                                                                FilterChip(selected = overtimeMode == "week", onClick = { overtimeMode = "week"; scope.launch { activity.store.edit { it[overtimeModeKey] = "week" } } }, label = { Text(tr("За неделю")) }, colors = FilterChipDefaults.filterChipColors(containerColor = Color.Transparent, labelColor = MaterialTheme.colorScheme.onSurface, selectedContainerColor = Color(0xFF168BFF), selectedLabelColor = Color.White))
+                                                                FilterChip(selected = overtimeMode == "shift", onClick = { overtimeMode = "shift"; scope.launch { activity.store.edit { it[overtimeModeKey] = "shift" } } }, label = { Text(tr("За смену")) }, colors = FilterChipDefaults.filterChipColors(containerColor = Color.Transparent, labelColor = MaterialTheme.colorScheme.onSurface, selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = Color.White))
+                                                                FilterChip(selected = overtimeMode == "week", onClick = { overtimeMode = "week"; scope.launch { activity.store.edit { it[overtimeModeKey] = "week" } } }, label = { Text(tr("За неделю")) }, colors = FilterChipDefaults.filterChipColors(containerColor = Color.Transparent, labelColor = MaterialTheme.colorScheme.onSurface, selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = Color.White))
                                                             }
                                                             OutlinedTextField(
                                                                 value = "%.1f".format(Locale.US, if (overtimeMode == "shift") dailyNormHours else weeklyNormHours),
@@ -1308,7 +1309,7 @@ jobs:
                                                                     FilterChip(selected = themeMode == mode, modifier = Modifier.weight(1f), shape = RoundedCornerShape(50.dp),
                                                                         onClick = { themeMode = mode; scope.launch { activity.store.edit { it[themeKey] = mode } } },
                                                                         label = { Text(label, maxLines = 1) },
-                                                                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(0xFF087BFA), selectedLabelColor = Color.White))
+                                                                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = Color.White))
                                                                 }
                                                             }
                                                         }
@@ -1677,7 +1678,7 @@ jobs:
                               listOf(1.0, 1.5, 2.0).forEach { value ->
                                   FilterChip(selected = mult == value, onClick = { mult = value },
                                       label = { Text("x${value}") },
-                                      colors = FilterChipDefaults.filterChipColors(containerColor = Color.Transparent, labelColor = MaterialTheme.colorScheme.onSurface, selectedContainerColor = Color(0xFF168BFF), selectedLabelColor = Color.White))
+                                      colors = FilterChipDefaults.filterChipColors(containerColor = Color.Transparent, labelColor = MaterialTheme.colorScheme.onSurface, selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = Color.White))
                               }
                           }
                           Text(tr("Если окончание раньше начала, смена считается ночной и продолжается на следующий день."),
