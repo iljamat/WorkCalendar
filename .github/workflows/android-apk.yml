@@ -40,7 +40,7 @@ jobs:
       - name: Create Android project files
         shell: bash
         run: |
-          mkdir -p app/src/main/java/com/iljamat/workcalendar app/src/main/res/drawable app/src/main/res/values app/src/main/res/mipmap-anydpi-v26
+          mkdir -p app/src/main/java/com/iljamat/workcalendar app/src/main/res/drawable app/src/main/res/values app/src/main/res/xml app/src/main/res/mipmap-anydpi-v26
           cat > app/src/main/res/drawable/ic_launcher_foreground.xml <<'ICON'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
             <group android:scaleX="0.56" android:scaleY="0.56" android:translateX="18.16" android:translateY="18.16">
@@ -121,6 +121,7 @@ jobs:
               implementation(composeBom)
               androidTestImplementation(composeBom)
               implementation("androidx.activity:activity-compose:1.10.0")
+              implementation("androidx.core:core-ktx:1.15.0")
               implementation("androidx.compose.ui:ui")
               implementation("androidx.compose.ui:ui-tooling-preview")
               implementation("androidx.compose.material3:material3")
@@ -136,6 +137,7 @@ jobs:
           cat > app/src/main/AndroidManifest.xml <<'MANIFEST'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
               <application
                   android:allowBackup="true"
                   android:label="WorkCalendar"
@@ -143,6 +145,15 @@ jobs:
                   android:roundIcon="@mipmap/ic_launcher_round"
                   android:theme="@android:style/Theme.Material.Light.NoActionBar"
                   android:supportsRtl="true">
+                  <provider
+                      android:name="androidx.core.content.FileProvider"
+                      android:authorities="${applicationId}.fileprovider"
+                      android:exported="false"
+                      android:grantUriPermissions="true">
+                      <meta-data
+                          android:name="android.support.FILE_PROVIDER_PATHS"
+                          android:resource="@xml/file_paths" />
+                  </provider>
                   <activity
                       android:name=".MainActivity"
                       android:exported="true">
@@ -154,6 +165,11 @@ jobs:
               </application>
           </manifest>
           MANIFEST
+          cat > app/src/main/res/xml/file_paths.xml <<'FILEPATHS'
+          <paths xmlns:android="http://schemas.android.com/apk/res/android">
+              <cache-path name="updates" path="updates/" />
+          </paths>
+          FILEPATHS
 
           cat > app/src/main/java/com/iljamat/workcalendar/MainActivity.kt <<'KOTLIN'
           package com.iljamat.workcalendar
@@ -161,12 +177,16 @@ jobs:
           import android.os.Bundle
           import android.content.Intent
           import android.net.Uri
+          import android.provider.Settings
+          import androidx.core.content.FileProvider
           import androidx.activity.ComponentActivity
           import androidx.lifecycle.lifecycleScope
           import kotlinx.coroutines.Dispatchers
           import kotlinx.coroutines.withContext
           import java.net.HttpURLConnection
           import java.net.URL
+          import java.io.File
+          import java.security.MessageDigest
           import androidx.activity.compose.setContent
           import androidx.compose.foundation.clickable
           import androidx.compose.animation.AnimatedContent
@@ -247,7 +267,7 @@ jobs:
           import java.util.Locale
 
           private val ComponentActivity.store by preferencesDataStore(name = "work_calendar")
-          data class CloudUpdate(val version: String, val versionCode: Long, val notes: String, val apkUrl: String)
+          data class CloudUpdate(val version: String, val versionCode: Long, val notes: String, val apkUrl: String, val sha256: String)
           private data class ActiveShift(val startMillis: Long, val date: String, val start: String, val breakStartMillis: Long, val breakTotalMillis: Long, val rate: Double)
           private val LocalAppLanguage = compositionLocalOf { "ru" }
           @Composable private fun tr(value: String): String {
@@ -497,9 +517,10 @@ jobs:
                                   val versionCode = json.optLong("versionCode", 0L)
                                   val notes = json.optString("notes", "")
                                   val apkUrl = json.optString("apkUrl", "")
+                                  val sha256 = json.optString("sha256", "").lowercase(Locale.ROOT)
                                   val installedCode = if (android.os.Build.VERSION.SDK_INT >= 28) packageManager.getPackageInfo(packageName, 0).longVersionCode else packageManager.getPackageInfo(packageName, 0).versionCode.toLong()
-                                  if (version.isBlank() || apkUrl.isBlank() || versionCode <= installedCode) return@withContext null
-                                  CloudUpdate(version, versionCode, notes, apkUrl)
+                                  if (version.isBlank() || apkUrl.isBlank() || !sha256.matches(Regex("^[a-f0-9]{64}$")) || versionCode <= installedCode) return@withContext null
+                                  CloudUpdate(version, versionCode, notes, apkUrl, sha256)
                               } finally {
                                   connection.disconnect()
                               }
@@ -513,11 +534,67 @@ jobs:
                   availableUpdate = null
               }
 
+              var updateDownloadStatus by mutableStateOf<String?>(null)
+                  private set
+
               fun openUpdate(update: CloudUpdate) {
-                  try {
-                      startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.apkUrl)))
-                  } catch (_: Exception) { }
+                  if (updateDownloadStatus != null) return
+                  updateDownloadStatus = "Загрузка обновления…"
+                  lifecycleScope.launch {
+                      val apk = withContext(Dispatchers.IO) {
+                          try {
+                              val directory = File(cacheDir, "updates").apply { mkdirs() }
+                              val target = File(directory, "workcalendar-update.apk")
+                              val connection = (URL(update.apkUrl).openConnection() as HttpURLConnection).apply {
+                                  connectTimeout = 15000
+                                  readTimeout = 30000
+                                  instanceFollowRedirects = true
+                                  requestMethod = "GET"
+                              }
+                              try {
+                                  if (connection.responseCode != HttpURLConnection.HTTP_OK) throw IllegalStateException("Download failed")
+                                  connection.inputStream.use { input -> target.outputStream().use { output -> input.copyTo(output) } }
+                              } finally { connection.disconnect() }
+                              val digest = MessageDigest.getInstance("SHA-256").digest(target.readBytes()).joinToString("") { "%02x".format(it) }
+                              if (!digest.equals(update.sha256, ignoreCase = true)) {
+                                  target.delete()
+                                  throw SecurityException("APK checksum mismatch")
+                              }
+                              target
+                          } catch (_: Exception) { null }
+                      }
+                      if (apk == null) {
+                          updateDownloadStatus = "Не удалось скачать или проверить обновление. Попробуйте ещё раз."
+                          return@launch
+                      }
+                      updateDownloadStatus = "Обновление готово к установке."
+                      launchInstaller(apk)
+                  }
               }
+
+              private fun launchInstaller(apk: File) {
+                  try {
+                      if (android.os.Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+                          updateDownloadStatus = "Разрешите установку приложений из WorkCalendar и нажмите «Установить» ещё раз."
+                          startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                          return
+                      }
+                      val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", apk)
+                      startActivity(Intent(Intent.ACTION_VIEW).apply {
+                          setDataAndType(uri, "application/vnd.android.package-archive")
+                          addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                      })
+                  } catch (_: Exception) {
+                      updateDownloadStatus = "Не удалось открыть установщик Android."
+                  }
+              }
+
+              fun retryInstallDownloaded() {
+                  val apk = File(cacheDir, "updates/workcalendar-update.apk")
+                  if (apk.exists()) launchInstaller(apk) else updateDownloadStatus = null
+              }
+
+              fun clearUpdateStatus() { updateDownloadStatus = null }
           }
 
           private fun shiftColor(s: Shift) = when {
@@ -1334,14 +1411,20 @@ jobs:
                               Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                   Text("WorkCalendar ${update.version}", fontWeight = FontWeight.Bold)
                                   Text(update.notes)
-                                  Text(tr("Обновление опубликовано разработчиком и готово к установке."), style = MaterialTheme.typography.bodySmall)
+                                  Text(activity.updateDownloadStatus ?: tr("Обновление опубликовано разработчиком и готово к установке."), style = MaterialTheme.typography.bodySmall)
                               }
                           },
                           confirmButton = {
-                              TextButton(onClick = { activity.openUpdate(update); activity.dismissUpdate(update) }) { Text(tr("Скачать обновление")) }
+                              TextButton(onClick = {
+                              if (activity.updateDownloadStatus?.startsWith("Обновление готово") == true || activity.updateDownloadStatus?.startsWith("Разрешите установку") == true) {
+                                  activity.retryInstallDownloaded()
+                              } else {
+                                  activity.openUpdate(update)
+                              }
+                          }) { Text(if (activity.updateDownloadStatus?.startsWith("Обновление готово") == true || activity.updateDownloadStatus?.startsWith("Разрешите установку") == true) tr("Установить") else tr("Скачать обновление")) }
                           },
                           dismissButton = {
-                              TextButton(onClick = { activity.dismissUpdate(update) }) { Text(tr("Позже")) }
+                              TextButton(onClick = { activity.dismissUpdate(update); activity.clearUpdateStatus() }) { Text(tr("Позже")) }
                           }
                       )
                   }
@@ -1681,7 +1764,8 @@ jobs:
           RELEASE_NOTES: ${{ inputs.release_notes }}
           APK_URL: https://github.com/${{ github.repository }}/releases/download/workcalendar-${{ inputs.release_version }}/app-debug.apk
         run: |
-          jq -n --arg version "$RELEASE_VERSION" --arg notes "$RELEASE_NOTES" --arg url "$APK_URL" --arg published "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson versionCode "$GITHUB_RUN_NUMBER" '{enabled:true, version:$version, versionCode:$versionCode, notes:$notes, apkUrl:$url, publishedAt:$published}' > update.json
+          APK_SHA256=$(sha256sum app/build/outputs/apk/debug/app-debug.apk | cut -d ' ' -f 1)
+          jq -n --arg version "$RELEASE_VERSION" --arg notes "$RELEASE_NOTES" --arg url "$APK_URL" --arg sha256 "$APK_SHA256" --arg published "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson versionCode "$GITHUB_RUN_NUMBER" '{enabled:true, version:$version, versionCode:$versionCode, notes:$notes, apkUrl:$url, sha256:$sha256, publishedAt:$published}' > update.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add update.json
