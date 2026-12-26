@@ -72,7 +72,7 @@ jobs:
                   minSdk = 26
                   targetSdk = 35
                   versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 23)
-                  versionName = "1.0.54"
+                  versionName = "v1.1.0"
               }
 
               signingConfigs {
@@ -160,6 +160,7 @@ jobs:
           import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
           import androidx.compose.ui.input.pointer.pointerInput
           import androidx.compose.ui.layout.onSizeChanged
+          import androidx.compose.ui.draw.clip
           import androidx.compose.ui.graphics.graphicsLayer
           import androidx.compose.ui.zIndex
           import androidx.compose.ui.unit.IntOffset
@@ -186,6 +187,12 @@ jobs:
           import androidx.compose.material.icons.filled.Settings
           import androidx.compose.material.icons.filled.CalendarMonth
           import androidx.compose.material.icons.filled.Home
+          import androidx.compose.material.icons.filled.PlayArrow
+          import androidx.compose.ui.draw.drawWithContent
+          import androidx.compose.material.icons.filled.Language
+          import androidx.compose.material.icons.filled.Euro
+          import androidx.compose.material.icons.filled.Payments
+          import androidx.compose.material.icons.filled.Schedule
           import androidx.compose.animation.core.animateDpAsState
           import androidx.compose.material.icons.filled.Palette
           import androidx.compose.foundation.isSystemInDarkTheme
@@ -227,6 +234,13 @@ jobs:
           private val appTranslations = mapOf(
               "Главная" to mapOf("lv" to "Sākums", "en" to "Home"),
               "Календарь" to mapOf("lv" to "Kalendārs", "en" to "Calendar"),
+              "Смены" to mapOf("lv" to "Maiņas", "en" to "Shifts"),
+              "Нет смен" to mapOf("lv" to "Nav maiņu", "en" to "No shifts"),
+              "Дневная" to mapOf("lv" to "Dienas", "en" to "Day"),
+              "Ночная" to mapOf("lv" to "Nakts", "en" to "Night"),
+              "Повышенная" to mapOf("lv" to "Paaugstināta", "en" to "Higher rate"),
+              "Системная" to mapOf("lv" to "Sistēmas", "en" to "System"),
+              "Текущий месяц" to mapOf("lv" to "Šis mēnesis", "en" to "Current month"),
               "Настройки" to mapOf("lv" to "Iestatījumi", "en" to "Settings"),
               "Добро пожаловать!" to mapOf("lv" to "Laipni lūdzam!", "en" to "Welcome!"),
               "Рабочая смена" to mapOf("lv" to "Darba maiņa", "en" to "Work shift"),
@@ -426,6 +440,24 @@ jobs:
               }
           }
 
+          private fun shiftColor(s: Shift) = when {
+              s.multiplier > 1.0 -> Color(0xFFC06CF0)
+              s.end < s.start -> Color(0xFF35B8FF)
+              else -> Color(0xFF35D07F)
+          }
+
+          @Composable
+          private fun SettingsRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, value: String, dark: Boolean, onClick: () -> Unit) {
+              Surface(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(24.dp), color = if (dark) Color(0x554F86D0) else Color(0xBFEAF5FF), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.4f))) {
+                  Row(Modifier.padding(horizontal = 16.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                      Icon(icon, contentDescription = null)
+                      Text(title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                      Text(value, style = MaterialTheme.typography.bodyMedium)
+                      Icon(Icons.Default.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
+                  }
+              }
+          }
+
           private fun cardNavBorder(dark: Boolean) = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.18f) else Color(0xFFD8E2F0))
 
 
@@ -469,8 +501,7 @@ jobs:
                           scaleX = scale
                           scaleY = scale
                           shadowElevation = lift
-                          shape = RoundedCornerShape(26.dp)
-                          clip = false
+                          // Rounded clipping is handled by each Card; do not clip the parent layer.
                       }
                       .pointerInput(id) {
                           detectDragGesturesAfterLongPress(
@@ -664,19 +695,19 @@ jobs:
               }
               val glassScheme = if (dark) {
                   darkColorScheme(
-                      primary = Color(0xFF35B6FF),
-                      background = Color(0xFF071A35),
+                      primary = Color(0xFF1E90FF), onPrimary = Color.White, secondaryContainer = Color(0xFF087BFA), onSecondaryContainer = Color.White, onSurfaceVariant = Color(0xFFD5E4FA), outline = Color(0x99FFFFFF),
+                      background = Color(0xFF071A36),
                       surface = Color(0xB32A5B91),
-                      surfaceVariant = Color(0x884A78A8),
-                      onSurface = Color(0xFFF4F8FF)
+                      surfaceVariant = Color(0x995B91C7),
+                      onSurface = Color(0xFFF2F6FF)
                   )
               } else {
                   lightColorScheme(
                       primary = Color(0xFF087BFA),
-                      background = Color(0xFFDCEBFA),
-                      surface = Color(0xBFEAF5FF),
-                      surfaceVariant = Color(0x88D9ECFF),
-                      onSurface = Color(0xFF14243A)
+                      background = Color(0xFFE7F2FF),
+                      surface = Color(0xD9DFF0FF),
+                      surfaceVariant = Color(0xB3C5E1FA),
+                      onSurface = Color(0xFF18263A)
                   )
               }
 
@@ -705,10 +736,20 @@ jobs:
                   Scaffold(
                       modifier = Modifier.fillMaxSize().background(
                           Brush.linearGradient(
-                              if (dark) listOf(Color(0xFF04132B), Color(0xFF0A2E59), Color(0xFF061A35))
-                              else listOf(Color(0xFFC8E2FA), Color(0xFFE8F4FF), Color(0xFFBBD8F2))
+                              if (dark) listOf(Color(0xFF0A2A5E), Color(0xFF1B4C92), Color(0xFF4F86CC))
+                              else listOf(Color(0xFFB7D9F8), Color(0xFFE7F3FF), Color(0xFF9FC8EF))
                           )
-                      ),
+                      ).drawWithContent {
+                  val w = size.width; val h = size.height
+                  listOf(0.55f to 0.10f, 0.72f to 0.14f).forEach { (y, a) ->
+                      val wave = androidx.compose.ui.graphics.Path().apply {
+                          moveTo(0f, h * y); cubicTo(w * 0.35f, h * (y + 0.12f), w * 0.6f, h * (y - 0.16f), w, h * (y - 0.1f))
+                          lineTo(w, h); lineTo(0f, h); close()
+                      }
+                      drawPath(wave, Color(0xFF9CCBFF).copy(alpha = a))
+                  }
+                  drawContent()
+              },
                       containerColor = Color.Transparent,
                       bottomBar = {
                           Box(
@@ -719,9 +760,9 @@ jobs:
                           ) {
                               Surface(
                                   modifier = Modifier.fillMaxWidth(0.90f).height(76.dp),
-                                  color = if (dark) Color(0x99051B38) else Color(0x99EAF5FF),
+                                  color = Color(0xE6DCEBFF),
                                   shape = RoundedCornerShape(50.dp),
-                                  border = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.38f else 0.82f)),
+                                  border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.34f) else Color.White.copy(alpha = 0.86f)),
                                   shadowElevation = 12.dp
                               ) {
                                   BoxWithConstraints(Modifier.fillMaxSize().padding(5.dp)) {
@@ -735,7 +776,7 @@ jobs:
                                           Modifier.offset(x = indicatorOffset)
                                               .size(width = itemWidth, height = 66.dp)
                                               .background(
-                                                  Brush.linearGradient(listOf(Color(0xFF55C8FF), Color(0xFF087BFA), Color(0xFF1558C8))),
+                                                  Brush.linearGradient(listOf(Color(0xFF65C8FF), Color(0xFF087BFA), Color(0xFF1558C8))),
                                                   RoundedCornerShape(50.dp)
                                               )
                                       )
@@ -748,12 +789,11 @@ jobs:
                                                   ) { tab = index },
                                                   contentAlignment = Alignment.Center
                                               ) {
-                                                  Icon(
-                                                      icon,
-                                                      contentDescription = listOf(tr("Главная"), tr("Календарь"), tr("Настройки"))[index],
-                                                      modifier = Modifier.size(28.dp),
-                                                      tint = if (tab == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                                  )
+                                                  Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                      val tint = if (tab == index) Color.White else Color(0xFF14284A)
+                                                      Icon(icon, contentDescription = null, modifier = Modifier.size(26.dp), tint = tint)
+                                                      Text(listOf(tr("Главная"), tr("Календарь"), tr("Настройки"))[index], color = tint, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                                  }
                                               }
                                           }
                                       }
@@ -790,26 +830,26 @@ jobs:
                               val animatedMinutes by androidx.compose.animation.core.animateFloatAsState(minutes.toFloat(), animationSpec = tween(650), label = "hoursCounter")
                               val animatedMoney by androidx.compose.animation.core.animateFloatAsState(money.toFloat(), animationSpec = tween(700), label = "moneyCounter")
                               val animatedProgress by androidx.compose.animation.core.animateFloatAsState(monthProgress, animationSpec = tween(800), label = "monthProgress")
-                              val cardColor = if (dark) Color(0xAA2A5B91) else Color(0x99EAF5FF)
+                              val cardColor = if (dark) Color(0x554F86D0) else Color(0xBFEAF5FF)
                               val cardBorder = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f))
                               Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp).verticalScroll(rememberScrollState()).pointerInput(tab) {
                                   var drag = 0f
                                   detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
                               }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                  homeOrder.forEach { cardId ->
+                                  Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                  Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFF087BFA), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.55f))) { Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.padding(9.dp), tint = Color.White) }
+                                  Text("WorkCalendar", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                              }
+                              homeOrder.forEach { cardId ->
                   key(cardId) {
                       ReorderableCard(id = cardId, order = homeOrder, onOrderChange = { newOrder ->
                           saveHomeOrder(newOrder)
                       }) {
                           when (cardId) {
                   "welcome" -> {
-                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
-                                                        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
-                                                            Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag(LocalAppLanguage.current))).replaceFirstChar { it.uppercase(Locale.forLanguageTag(LocalAppLanguage.current)) }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                  Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                                                            Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag(LocalAppLanguage.current))).replaceFirstChar { it.uppercase(Locale.forLanguageTag(LocalAppLanguage.current)) }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
                                                             Text(if (userName.isBlank()) tr("Добро пожаловать!") else tr("Добро пожаловать, ") + userName + "!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                                                            Spacer(Modifier.height(8.dp))
-                                                            Text(month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.forLanguageTag(LocalAppLanguage.current))).replaceFirstChar { it.uppercase(Locale.forLanguageTag(LocalAppLanguage.current)) }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                                        }
                                                     }
                   }
                   "timer" -> {
@@ -820,7 +860,7 @@ jobs:
                   val breakMillisNow = current?.let { it.breakTotalMillis + if (isOnBreak) (clockNow - it.breakStartMillis).coerceAtLeast(0L) else 0L } ?: 0L
                   val breakSeconds = breakMillisNow / 1000L
                   val liveEarnings = elapsedMillis / 3600000.0 * (current?.rate ?: hourlyRate)
-                  Card(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(280)), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                  Card(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(280)), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
                       Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                           Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                               Text(tr("Рабочая смена"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -832,7 +872,7 @@ jobs:
                           }
                           if (current == null) {
                               Text(tr("Запусти таймер в начале рабочего дня — время и ставка сохранятся автоматически."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                              Button(onClick = { startWorkShift() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) { Icon(Icons.Default.Add, contentDescription = null); Spacer(Modifier.width(8.dp)); Text(tr("Начать смену"), fontWeight = FontWeight.SemiBold) }
+                              Button(onClick = { startWorkShift() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) { Icon(Icons.Default.PlayArrow, contentDescription = null); Spacer(Modifier.width(8.dp)); Text(tr("Начать смену"), fontWeight = FontWeight.SemiBold) }
                           } else {
                               Text(String.format(Locale.US, "%02d:%02d:%02d", elapsedSeconds / 3600, (elapsedSeconds / 60) % 60, elapsedSeconds % 60), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = if (isOnBreak) Color(0xFFFFA726) else MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                               Text("Начало: ${current.start} · Ставка: ${"%.2f".format(Locale.US, current.rate)} $currencySymbol/ч", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -845,49 +885,45 @@ jobs:
                       }
                   }
                   }
-                  "summary" -> {
-                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
-                                                        Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                                                Text(tr("Часы"), style = MaterialTheme.typography.titleMedium)
-                                                                Text("${animatedMinutes.toInt() / 60}:${(animatedMinutes.toInt() % 60).toString().padStart(2, '0')}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                                                            }
-                                                            Box(Modifier.width(1.dp).height(48.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)))
-                                                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                                                Text(tr("Заработок"), style = MaterialTheme.typography.titleMedium)
-                                                                Text("$currencySymbol${"%.2f".format(Locale.US, animatedMoney)}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-                                                            }
-                                                        }
-                                                    }
+          "summary" -> {
+              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                  listOf(
+                      Triple(Icons.Default.Schedule, tr("Часы"), "${animatedMinutes.toInt() / 60}:${(animatedMinutes.toInt() % 60).toString().padStart(2, '0')}"),
+                      Triple(Icons.Default.Payments, tr("Заработок"), "$currencySymbol${"%.2f".format(Locale.US, animatedMoney)}")
+                  ).forEach { (icon, label, value) ->
+                      Card(Modifier.weight(1f), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                          Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                              Icon(icon, contentDescription = null, modifier = Modifier.size(30.dp))
+                              Text(label, style = MaterialTheme.typography.bodyMedium)
+                              Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+                          }
+                      }
                   }
-                  "overtime" -> {
+              }
+          }
+          "overtime" -> {
                   val overtimeNow = overtimeMinutesForMonth(shifts, month, overtimeMode, dailyNormHours, weeklyNormHours)
-                  Card(Modifier.fillMaxWidth().clickable { overtimeMonth = month; showOvertimeDetails = true }, shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                  Card(Modifier.fillMaxWidth().clickable { overtimeMonth = month; showOvertimeDetails = true }, shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
                                                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                                                                Text(tr("Переработка за месяц"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                                                Text(tr("Текущий месяц"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                                                 Icon(Icons.Default.ArrowForward, contentDescription = tr("Подробнее"), tint = MaterialTheme.colorScheme.primary)
                                                             }
-                                                            Text("${monthShifts.sumOf { it.paidMinutes() } / 60} ${tr("ч")} ${monthShifts.sumOf { it.paidMinutes() } % 60} ${tr("мин")} ${tr("отработано")}")
-                                                            Text(if (overtimeNow > 0) "${overtimeNow / 60} ${tr("ч")} ${overtimeNow % 60} ${tr("мин")} ${tr("переработки")}" else tr("Переработки нет"),
-                                                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                                                                color = if (overtimeNow > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                                                            Text("${monthShifts.sumOf { it.paidMinutes() } / 60} ${tr("ч")} ${monthShifts.sumOf { it.paidMinutes() } % 60} ${tr("мин")} • ${tr("Смены")}: ${monthShifts.size}")
                                                         }
                                                     }
                   }
                   "progress" -> {
-                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
                                                         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                                                 Text(tr("Прогресс месяца"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                                                Text("${monthShifts.size} ${tr("смен")}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                                                                Text("${minutes / 60} ${tr("ч")} ${minutes % 60} ${tr("мин")} ${tr("отработано")}", style = MaterialTheme.typography.bodyMedium)
-                                                                LinearProgressIndicator(progress = animatedProgress, modifier = Modifier.fillMaxWidth().height(7.dp), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
+                                                                LinearProgressIndicator(progress = animatedProgress, modifier = Modifier.fillMaxWidth().height(7.dp), color = MaterialTheme.colorScheme.primary, trackColor = Color.White.copy(alpha = if (dark) 0.12f else 0.30f))
                                                                 Text("${tr("Прошло")} ${(animatedProgress * 100).toInt()}% ${tr("календарного месяца")}", style = MaterialTheme.typography.labelSmall)
                                                             }
                                                             Spacer(Modifier.width(12.dp))
                                                             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(82.dp)) {
-                                                                CircularProgressIndicator(progress = monthProgress, modifier = Modifier.fillMaxSize(), strokeWidth = 8.dp, color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant)
+                                                                CircularProgressIndicator(progress = monthProgress, modifier = Modifier.fillMaxSize(), strokeWidth = 8.dp, color = MaterialTheme.colorScheme.primary, trackColor = Color.White.copy(alpha = if (dark) 0.12f else 0.30f))
                                                                 Text("${(monthProgress * 100).toInt()}%", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                                             }
                                                         }
@@ -897,16 +933,17 @@ jobs:
                       }
                   }
               }
-                              }
-                          } else if (page == 1) {
-                              val cardColor = if (dark) Color(0xAA2A5B91) else Color(0x99EAF5FF)
+                                   Spacer(Modifier.height(136.dp))
+                               }
+                           } else if (page == 1) {
+                              val cardColor = if (dark) Color(0x554F86D0) else Color(0xBFEAF5FF)
                               val cardBorder = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f))
-                              Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp)
+                              Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).verticalScroll(rememberScrollState())
                                   .pointerInput(tab) {
                                       var drag = 0f
                                       detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
-                                  }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                  Card(Modifier.fillMaxWidth(0.94f), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                                  }, horizontalAlignment = Alignment.CenterHorizontally) {
+                                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
                                       Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                           IconButton(onClick = { month = month.minusMonths(1) }) { Icon(Icons.Default.ArrowBack, contentDescription = tr("Предыдущий месяц")) }
                                           Text(month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.forLanguageTag(LocalAppLanguage.current))).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -914,7 +951,7 @@ jobs:
                                       }
                                   }
                                   Spacer(Modifier.height(12.dp))
-                                  Card(Modifier.fillMaxWidth(0.94f).heightIn(max = 510.dp), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                                  Card(Modifier.fillMaxWidth().heightIn(max = 510.dp), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
                                       Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 12.dp)) {
                                           Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
                                               listOf(tr("Пн"),tr("Вт"),tr("Ср"),tr("Чт"),tr("Пт"),tr("Сб"),tr("Вс")).forEach { Text(it, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium) }
@@ -925,20 +962,18 @@ jobs:
                                               items(cells) { date ->
                                                   Box(Modifier.aspectRatio(1.05f).padding(2.dp).then(if (date != null) Modifier.clickable {
                                                       selected = date
-                                                      editing = shifts.find { it.date == date.toString() }
-                                                      showEditor = true
                                                   } else Modifier), contentAlignment = Alignment.Center) {
                                                       if (date != null) {
                                                           val hasShift = shifts.any { it.date == date.toString() }
                                                           Surface(color = when {
-                                                              hasShift -> MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
-                                                              date == LocalDate.now() -> MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
+                                                              date == (selected ?: LocalDate.now()) -> Color(0xFF087BFA)
+                                                              date == LocalDate.now() -> Color.White.copy(alpha = 0.18f)
                                                               else -> Color.Transparent
-                                                          }, shape = RoundedCornerShape(14.dp), contentColor = MaterialTheme.colorScheme.onSurface) {
+                                                          }, shape = RoundedCornerShape(14.dp), contentColor = if (date == (selected ?: LocalDate.now())) Color.White else MaterialTheme.colorScheme.onSurface) {
                                                               Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                                                   Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                                      Text(date.dayOfMonth.toString(), fontWeight = if (date == LocalDate.now() || hasShift) FontWeight.Bold else FontWeight.Normal)
-                                                                      if (hasShift) Box(Modifier.size(5.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50)))
+                                                                      Text(date.dayOfMonth.toString(), color = if (date.dayOfWeek.value > 5 && date != (selected ?: LocalDate.now())) Color(0xFF7CC8FF) else Color.Unspecified, fontWeight = if (date == LocalDate.now() || hasShift) FontWeight.Bold else FontWeight.Normal)
+                                                                      shifts.find { it.date == date.toString() }?.let { Box(Modifier.size(6.dp).background(shiftColor(it), RoundedCornerShape(50))) }
                                                                   }
                                                               }
                                                           }
@@ -946,49 +981,78 @@ jobs:
                                                   }
                                               }
                                           }
-                                          Spacer(Modifier.height(10.dp))
+                                      }
+                                  }
+                        Spacer(Modifier.height(12.dp))
                                           Button(onClick = {
-                                              selected = LocalDate.now()
-                                              editing = null
+                                              selected = selected ?: LocalDate.now()
+                                              editing = shifts.find { it.date == selected.toString() }
                                               showEditor = true
-                                          }, modifier = Modifier.fillMaxWidth().height(46.dp), shape = RoundedCornerShape(18.dp)) {
+                                          }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(50.dp)) {
                                               Icon(Icons.Default.Add, contentDescription = null)
                                               Spacer(Modifier.width(8.dp))
                                               Text(tr("Добавить смену"))
                                           }
+
+                              Spacer(Modifier.height(12.dp))
+                              val day = selected ?: LocalDate.now()
+                              val dayShifts = shifts.filter { it.date == day.toString() }
+                              Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                                  Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                      Text(tr("Смены") + " · " + day.format(DateTimeFormatter.ofPattern("d MMMM", Locale.forLanguageTag(LocalAppLanguage.current))), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                      if (dayShifts.isEmpty()) Text(tr("Нет смен"))
+                                      dayShifts.forEach { shift ->
+                                          Surface(Modifier.fillMaxWidth().clickable { selected = day; editing = shift; showEditor = true }, shape = RoundedCornerShape(20.dp), color = Color(0xE6E3EFFF), contentColor = Color(0xFF14284A)) {
+                                              Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                  Column(Modifier.weight(1f)) {
+                                                      Text("${shift.start} – ${shift.end}", fontWeight = FontWeight.Bold)
+                                                      Text("${shift.paidMinutes() / 60} ${tr("ч")} ${shift.paidMinutes() % 60} ${tr("мин")} · ×${shift.multiplier}", style = MaterialTheme.typography.bodySmall)
+                                                  }
+                                                  Text("$currencySymbol${"%.2f".format(Locale.US, shift.earnings())}", color = Color(0xFF0763D1), fontWeight = FontWeight.Bold)
+                                              }
+                                          }
+                                      }
+                                      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                          listOf(Color(0xFF35D07F) to "Дневная", Color(0xFF35B8FF) to "Ночная", Color(0xFFC06CF0) to "Повышенная").forEach { (color, label) ->
+                                              Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                                  Box(Modifier.size(9.dp).background(color, RoundedCornerShape(50)))
+                                                  Text(tr(label), style = MaterialTheme.typography.labelSmall)
+                                              }
+                                          }
                                       }
                                   }
                               }
+                              Spacer(Modifier.height(24.dp))
+                              }
                           } else {
-                              Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()).padding(bottom = 132.dp).pointerInput(tab) {
+                              Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()).pointerInput(tab) {
                                   var drag = 0f
                                   detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
                               }, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                  settingsOrder.forEach { cardId ->
+                                  Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                  Icon(Icons.Default.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                                  Text(tr("Настройки"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                              }
+                              settingsOrder.forEach { cardId ->
                   key(cardId) {
                       ReorderableCard(id = cardId, order = settingsOrder, onOrderChange = { newOrder ->
                           saveSettingsOrder(newOrder)
                       }) {
                           when (cardId) {
                   "rate" -> {
-                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
-                                                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                            Text(tr("Почасовая оплата"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                                            Text(tr("Текущая ставка"), style = MaterialTheme.typography.bodyMedium)
-                                                            Text("$currencySymbol${"%.2f".format(Locale.US, hourlyRate)}" + tr(" € / ч").replace("€", currencySymbol), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
-                                                            Text(tr("Новая ставка будет использоваться для новых смен. Для прошлых смен можно сохранить прежние значения или обновить ставку за последние 30 дней."))
-                                                            Button(onClick = { showRateEditor = true }, shape = RoundedCornerShape(16.dp)) { Text(tr("Изменить ставку")) }
-                                                        }
-                                                    }
+                      SettingsRow(Icons.Default.Payments, tr("Почасовая оплата"), "$currencySymbol${"%.2f".format(Locale.US, hourlyRate)} / ${tr("ч")}", dark) { showRateEditor = true }
                   }
                   "overtime" -> {
-                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
+                  var open by remember { mutableStateOf(false) }
+                  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                  SettingsRow(Icons.Default.Settings, tr("Расчёт переработки"), "", dark) { open = !open }
+                  if (open) Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0x554F86D0) else Color(0xBFEAF5FF), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f)), elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
                                                         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                                             Text(tr("Расчёт переработки"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                                             Text(tr("Выберите правило расчёта сверхурочных часов."))
                                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                                FilterChip(selected = overtimeMode == "shift", onClick = { overtimeMode = "shift"; scope.launch { activity.store.edit { it[overtimeModeKey] = "shift" } } }, label = { Text(tr("За смену")) })
-                                                                FilterChip(selected = overtimeMode == "week", onClick = { overtimeMode = "week"; scope.launch { activity.store.edit { it[overtimeModeKey] = "week" } } }, label = { Text(tr("За неделю")) })
+                                                                FilterChip(selected = overtimeMode == "shift", onClick = { overtimeMode = "shift"; scope.launch { activity.store.edit { it[overtimeModeKey] = "shift" } } }, label = { Text(tr("За смену")) }, colors = FilterChipDefaults.filterChipColors(containerColor = Color.Transparent, labelColor = MaterialTheme.colorScheme.onSurface, selectedContainerColor = Color(0xFF168BFF), selectedLabelColor = Color.White))
+                                                                FilterChip(selected = overtimeMode == "week", onClick = { overtimeMode = "week"; scope.launch { activity.store.edit { it[overtimeModeKey] = "week" } } }, label = { Text(tr("За неделю")) }, colors = FilterChipDefaults.filterChipColors(containerColor = Color.Transparent, labelColor = MaterialTheme.colorScheme.onSurface, selectedContainerColor = Color(0xFF168BFF), selectedLabelColor = Color.White))
                                                             }
                                                             OutlinedTextField(
                                                                 value = "%.1f".format(Locale.US, if (overtimeMode == "shift") dailyNormHours else weeklyNormHours),
@@ -1006,41 +1070,23 @@ jobs:
                                                         }
                                                     }
                   }
+                  }
                   "currency" -> {
-                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
-                                                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                            Text(tr("Валюта"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                                            Text(tr("Выберите валюту отображения заработка и почасовой ставки."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                                                            Text(listOf("EUR" to tr("Евро (€)"), "USD" to tr("Доллар США ($)"), "GBP" to tr("Фунт (£)"), "PLN" to tr("Злотый (zł)"), "SEK" to tr("Шведская крона (kr)"), "NOK" to tr("Норвежская крона (kr)"), "DKK" to tr("Датская крона (kr)"), "CHF" to tr("Швейцарский франк (CHF)"), "JPY" to tr("Японская иена (¥)"), "CAD" to tr("Канадский доллар (C$)"), "AUD" to tr("Австралийский доллар (A$)"), "RUB" to tr("Российский рубль (₽)")).first { it.first == currency }.second, color = MaterialTheme.colorScheme.onSurface)
-                                                            Button(onClick = { showCurrencyPicker = true }, shape = RoundedCornerShape(16.dp)) { Text(tr("Выбрать валюту")) }
-                                                        }
-                                                    }
+                      SettingsRow(Icons.Default.Euro, tr("Валюта"), currency, dark) { showCurrencyPicker = true }
                   }
                   "language" -> {
-                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
-                      Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                          Text(tr("Язык приложения"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                          Text(languageName(appLanguage), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
-                          Text(tr("Выберите язык интерфейса или используйте язык устройства."))
-                          Button(onClick = { showLanguagePicker = true }, shape = RoundedCornerShape(16.dp)) { Text(tr("Изменить язык")) }
-                      }
-                  }
+                      SettingsRow(Icons.Default.Language, tr("Язык приложения"), languageName(appLanguage), dark) { showLanguagePicker = true }
                   }
                   "theme" -> {
-                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFFD8E2F0))) {
+                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0x554F86D0) else Color(0xBFEAF5FF), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f)), elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
                                                         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                                             Text(tr("Оформление"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                                            Text(tr("Выберите тему приложения."), color = MaterialTheme.colorScheme.onSurface)
-                                                            listOf("system" to tr("Как на устройстве"), "light" to tr("Светлая"), "dark" to tr("Тёмная")).forEach { (mode, label) ->
-                                                                Row(Modifier.fillMaxWidth().clickable {
-                                                                    themeMode = mode
-                                                                    scope.launch { activity.store.edit { it[themeKey] = mode } }
-                                                                }, verticalAlignment = Alignment.CenterVertically) {
-                                                                    RadioButton(selected = themeMode == mode, onClick = {
-                                                                        themeMode = mode
-                                                                        scope.launch { activity.store.edit { it[themeKey] = mode } }
-                                                                    })
-                                                                    Text(label, color = MaterialTheme.colorScheme.onSurface)
+                                                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                                listOf("system" to tr("Системная"), "light" to tr("Светлая"), "dark" to tr("Тёмная")).forEach { (mode, label) ->
+                                                                    FilterChip(selected = themeMode == mode, modifier = Modifier.weight(1f), shape = RoundedCornerShape(50.dp),
+                                                                        onClick = { themeMode = mode; scope.launch { activity.store.edit { it[themeKey] = mode } } },
+                                                                        label = { Text(label, maxLines = 1) },
+                                                                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(0xFF087BFA), selectedLabelColor = Color.White))
                                                                 }
                                                             }
                                                         }
@@ -1327,7 +1373,7 @@ jobs:
               AlertDialog(
                   onDismissRequest = onDismiss,
                   shape = RoundedCornerShape(30.dp),
-                  containerColor = if (MaterialTheme.colorScheme.background == Color(0xFF0B1424))
+                  containerColor = if (MaterialTheme.colorScheme.onSurface == Color(0xFFF2F6FF))
                       Color(0xFF17263B) else Color(0xFFF8FAFE),
                   tonalElevation = 0.dp,
                   title = { Text(if (initial == null) tr("Новая смена") else tr("Изменить смену")) },
@@ -1344,7 +1390,8 @@ jobs:
                           Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                               listOf(1.0, 1.5, 2.0).forEach { value ->
                                   FilterChip(selected = mult == value, onClick = { mult = value },
-                                      label = { Text("x${value}") })
+                                      label = { Text("x${value}") },
+                                      colors = FilterChipDefaults.filterChipColors(containerColor = Color.Transparent, labelColor = MaterialTheme.colorScheme.onSurface, selectedContainerColor = Color(0xFF168BFF), selectedLabelColor = Color.White))
                               }
                           }
                           Text(tr("Если окончание раньше начала, смена считается ночной и продолжается на следующий день."),
@@ -1377,7 +1424,7 @@ jobs:
               AlertDialog(
                   onDismissRequest = onDismiss,
                   shape = RoundedCornerShape(26.dp),
-                  containerColor = if (MaterialTheme.colorScheme.background == Color(0xFF0B1424))
+                  containerColor = if (MaterialTheme.colorScheme.onSurface == Color(0xFFF2F6FF))
                       Color(0xFF17263B) else Color(0xFFF8FAFE),
                   tonalElevation = 0.dp,
                   title = { Text(tr("Изменить почасовую ставку")) },
