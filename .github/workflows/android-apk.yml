@@ -1202,19 +1202,32 @@ jobs:
                                                       Text("${shift.paidMinutes() / 60} ${tr("ч")} ${shift.paidMinutes() % 60} ${tr("мин")} · ×${shift.multiplier}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                       Text("$currencySymbol${"%.2f".format(Locale.US, shift.earnings())}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                                       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                          OutlinedButton(onClick = { editing = shift; showEditor = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp)) { Icon(Icons.Default.Edit, contentDescription = null); Spacer(Modifier.width(5.dp)); Text(tr("Изменить смену")) }
+                                                          OutlinedButton(
+                                                               onClick = { editing = shift; showEditor = true },
+                                                               modifier = Modifier.weight(1f),
+                                                               shape = RoundedCornerShape(16.dp),
+                                                               colors = ButtonDefaults.outlinedButtonColors(
+                                                                   contentColor = Color.White,
+                                                                   containerColor = Color.White.copy(alpha = 0.10f)
+                                                               ),
+                                                               border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.85f))
+                                                           ) {
+                                                               Icon(Icons.Default.Edit, contentDescription = null, tint = Color.White)
+                                                               Spacer(Modifier.width(5.dp))
+                                                               Text(tr("Изменить смену"), color = Color.White, fontWeight = FontWeight.SemiBold)
+                                                           }
                                                           Button(onClick = { breakdownShift = shift; showShiftBreakdown = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp)) { Text(tr("Как рассчитано")) }
                                                       }
                                                   }
                                               }
                                               Button(onClick = {
-                                                  editing = dayShifts.firstOrNull()
-                                                  showEditor = true
-                                              }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
-                                                  Icon(Icons.Default.Add, contentDescription = null)
-                                                  Spacer(Modifier.width(8.dp))
-                                                  Text(if (dayShifts.isEmpty()) tr("Добавить смену") else tr("Изменить смену"))
-                                              }
+                                                   editing = null
+                                                   showEditor = true
+                                               }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+                                                   Icon(Icons.Default.Add, contentDescription = null)
+                                                   Spacer(Modifier.width(8.dp))
+                                                   Text(tr("Добавить смену"))
+                                               }
                                           }
                                       }
                                   }
@@ -1351,16 +1364,24 @@ jobs:
                   if (showEditor && selected != null) {
                       ShiftDialog(
                           date = selected!!, initial = editing, defaultRate = hourlyRate,
-                          onDismiss = { showEditor = false },
-                          onSave = { shift ->
-                              val updated = shifts.filterNot { it.date == shift.date } + shift
-                              save(updated)
-                              showEditor = false
-                          },
-                          onDelete = {
-                              editing?.let { save(shifts.filterNot { s -> s.date == it.date }) }
-                              showEditor = false
-                          }
+                          onDismiss = { showEditor = false; editing = null },
+                           onSave = { shift ->
+                               val updated = if (editing == null) {
+                                   shifts + shift
+                               } else {
+                                   shifts.map { existing -> if (existing == editing) shift else existing }
+                               }
+                               save(updated)
+                               showEditor = false
+                               editing = null
+                           },
+                           onDelete = {
+                               editing?.let { selectedShift ->
+                                   save(shifts.filterNot { s -> s == selectedShift })
+                               }
+                               showEditor = false
+                               editing = null
+                           }
                       )
                   }
                   if (showShiftBreakdown && breakdownShift != null) {
