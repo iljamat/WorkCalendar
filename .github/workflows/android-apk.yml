@@ -1416,12 +1416,14 @@ jobs:
                           },
                           confirmButton = {
                               TextButton(onClick = {
-                              if (activity.updateDownloadStatus?.startsWith("Обновление готово") == true || activity.updateDownloadStatus?.startsWith("Разрешите установку") == true) {
+                              val status = activity.updateDownloadStatus.orEmpty()
+                              if (status.startsWith("Обновление готово") || status.startsWith("Разрешите установку") || status.startsWith("Не удалось открыть")) {
                                   activity.retryInstallDownloaded()
                               } else {
+                                  if (status.startsWith("Не удалось скачать")) activity.clearUpdateStatus()
                                   activity.openUpdate(update)
                               }
-                          }) { Text(if (activity.updateDownloadStatus?.startsWith("Обновление готово") == true || activity.updateDownloadStatus?.startsWith("Разрешите установку") == true) tr("Установить") else tr("Скачать обновление")) }
+                          }) { Text(if (activity.updateDownloadStatus?.startsWith("Обновление готово") == true || activity.updateDownloadStatus?.startsWith("Разрешите установку") == true || activity.updateDownloadStatus?.startsWith("Не удалось открыть") == true) tr("Установить") else tr("Скачать обновление")) }
                           },
                           dismissButton = {
                               TextButton(onClick = { activity.dismissUpdate(update); activity.clearUpdateStatus() }) { Text(tr("Позже")) }
