@@ -874,9 +874,9 @@ jobs:
               val glassScheme = if (dark) {
                   darkColorScheme(
                       primary = Color(0xFF168BFF), onPrimary = Color.White, secondary = Color(0xFF38D9F5), secondaryContainer = Color(0xFF07517C), onSecondary = Color.White, onSecondaryContainer = Color.White, onSurfaceVariant = Color(0xFFB7D7EF), outline = Color(0xAA65D9FF),
-                      background = Color(0xFF03182B),
-                      surface = Color(0xD90B3152),
-                      surfaceVariant = Color(0xCC12446B),
+                      background = Color(0xFF021321),
+                      surface = Color(0xC9245B87),
+                      surfaceVariant = Color(0xB82B6FA5),
                       onSurface = Color(0xFFF4FAFF)
                   )
               } else {
@@ -917,7 +917,7 @@ jobs:
                   Scaffold(
                       modifier = Modifier.fillMaxSize().background(
                           Brush.linearGradient(
-                              if (dark) listOf(Color(0xFF021322), Color(0xFF04243B), Color(0xFF063653))
+                              if (dark) listOf(Color(0xFF010E1A), Color(0xFF031A2D), Color(0xFF062B43))
                               else listOf(Color(0xFFEAF5FF), Color(0xFFD8EBFF), Color(0xFFC6E1FA))
                           )
                       ).drawWithContent {
@@ -929,6 +929,8 @@ jobs:
                       }
                       drawPath(wave, Brush.verticalGradient(listOf(Color(0xFF00D9FF).copy(alpha = a * 0.72f), Color(0xFF168BFF).copy(alpha = a * 0.20f), Color.Transparent)))
                   }
+                  val glowCenter = androidx.compose.ui.geometry.Offset(w * 0.88f, h * 0.16f)
+                  drawCircle(Brush.radialGradient(listOf(Color(0xFF00D9FF).copy(alpha = 0.16f), Color(0xFF168BFF).copy(alpha = 0.06f), Color.Transparent), center = glowCenter, radius = w * 0.72f), radius = w * 0.72f, center = glowCenter)
                   drawContent()
               },
                       containerColor = Color.Transparent,
@@ -1011,7 +1013,7 @@ jobs:
                               val animatedMinutes by androidx.compose.animation.core.animateFloatAsState(minutes.toFloat(), animationSpec = tween(650), label = "hoursCounter")
                               val animatedMoney by androidx.compose.animation.core.animateFloatAsState(money.toFloat(), animationSpec = tween(700), label = "moneyCounter")
                               val animatedProgress by androidx.compose.animation.core.animateFloatAsState(monthProgress, animationSpec = tween(800), label = "monthProgress")
-                              val cardColor = if (dark) Color(0xC9103555) else themed(Color(0xD9E7F4FF), 0.10f)
+                              val cardColor = if (dark) Color(0xC42B6FA5) else themed(Color(0xD9E7F4FF), 0.10f)
                               val cardBorder = BorderStroke(1.25.dp, Brush.linearGradient(listOf(Color(0xFF8BE8FF), Color(0xDD35CFFF), Color(0xAA268DFF), Color(0x8879CFFF))))
                               Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).verticalScroll(rememberScrollState()).pointerInput(tab) {
                                   var drag = 0f
@@ -1045,7 +1047,7 @@ jobs:
                   Card(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(280)), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)) {
                       Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                           Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                              Icon(Icons.Default.CalendarToday, contentDescription = null, tint = Color(0xFF8BE8FF), modifier = Modifier.size(22.dp))
+                              Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = Color(0xFF8BE8FF), modifier = Modifier.size(22.dp))
                               Text(tr("Рабочая смена"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                               Text(if (current != null) if (isOnBreak) tr("Перерыв") else tr("Идёт работа") else if (todayShift != null) tr("Завершена") else tr("Готов к работе"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                           }
@@ -1086,7 +1088,7 @@ jobs:
                       Triple(Icons.Default.Payments, tr("Заработок"), "$currencySymbol${"%.2f".format(Locale.US, animatedMoney)}"),
                       Triple(Icons.Default.Schedule, tr("Переработка"), "${overtimeMinutesForMonth(shifts, month, overtimeMode, dailyNormHours, weeklyNormHours) / 60}.${(overtimeMinutesForMonth(shifts, month, overtimeMode, dailyNormHours, weeklyNormHours) % 60).toString().padStart(2, '0')} ${tr("ч")}")
                   ).forEach { (icon, label, value) ->
-                      Card(Modifier.weight(1f), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                      Card(Modifier.weight(1f), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
                           Column(Modifier.fillMaxWidth().padding(11.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                               Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
                               Text(label, style = MaterialTheme.typography.bodyMedium)
@@ -1131,7 +1133,7 @@ jobs:
                                    Spacer(Modifier.height(136.dp))
                                }
                            } else if (page == 1) {
-                              val cardColor = if (dark) Color(0xC9103555) else themed(Color(0xBFEAF5FF), 0.14f)
+                              val cardColor = if (dark) Color(0xC42B6FA5) else themed(Color(0xBFEAF5FF), 0.14f)
                               val cardBorder = BorderStroke(1.25.dp, Brush.linearGradient(listOf(Color(0xFF8BE8FF), Color(0xDD35CFFF), Color(0xAA268DFF))))
                               Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).verticalScroll(rememberScrollState())
                                   .pointerInput(month) {
