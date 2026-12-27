@@ -86,7 +86,7 @@ jobs:
                   minSdk = 26
                   targetSdk = 35
                   versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 23)
-                  versionName = System.getenv("APP_VERSION_NAME") ?: "v1.1.1"
+                  versionName = System.getenv("APP_VERSION_NAME") ?: "v1.1.2"
               }
 
               signingConfigs {
@@ -1871,7 +1871,7 @@ jobs:
 
       - name: Build debug APK
         env:
-          APP_VERSION_NAME: ${{ inputs.release_version || 'v1.1.1' }}
+          APP_VERSION_NAME: ${{ inputs.release_version || 'v1.1.2' }}
         run: ./gradle-8.9/bin/gradle --no-daemon assembleDebug
 
       - name: Upload APK
