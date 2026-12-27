@@ -1,4 +1,5 @@
 name: Build Android APK
+# Trigger a verification build after the Kotlin 2.3.10 toolchain alignment.
 
 on:
   workflow_dispatch:
