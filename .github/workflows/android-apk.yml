@@ -204,6 +204,13 @@ jobs:
           import androidx.compose.ui.input.pointer.pointerInput
           import androidx.compose.ui.layout.onSizeChanged
           import androidx.compose.ui.draw.clip
+          import com.kyant.backdrop.Backdrop
+          import com.kyant.backdrop.backdrops.layerBackdrop
+          import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+          import com.kyant.backdrop.drawBackdrop
+          import com.kyant.backdrop.effects.blur
+          import com.kyant.backdrop.effects.lens
+          import com.kyant.backdrop.effects.vibrancy
           import androidx.compose.ui.graphics.graphicsLayer
           import androidx.compose.ui.zIndex
           import androidx.compose.ui.unit.IntOffset
@@ -706,10 +713,27 @@ jobs:
               ) { content() }
           }
 
+          private fun Modifier.liquidBackdrop(backdrop: Backdrop, shape: RoundedCornerShape, dark: Boolean, accent: Color): Modifier =
+              drawBackdrop(
+                  backdrop = backdrop,
+                  shape = { shape },
+                  effects = {
+                      vibrancy()
+                      blur(6.dp.toPx())
+                      lens(16.dp.toPx(), 32.dp.toPx())
+                  },
+                  onDrawSurface = {
+                      val alpha = if (android.os.Build.VERSION.SDK_INT >= 31) 0.14f else 0.32f
+                      drawRect(Color.White.copy(alpha = alpha))
+                      drawRect(accent.copy(alpha = if (dark) 0.10f else 0.06f))
+                  }
+              )
+
           @OptIn(ExperimentalMaterial3Api::class)
           @Composable
           private fun WorkCalendarApp(activity: MainActivity) {
               val scope = rememberCoroutineScope()
+              val glassBackdrop = rememberLayerBackdrop()
               val key = stringPreferencesKey("shifts")
               val rateKey = doublePreferencesKey("hourly_rate")
               val activeShiftKey = stringPreferencesKey("active_shift")
@@ -915,7 +939,7 @@ jobs:
                       }
                   } else {
                   Scaffold(
-                      modifier = Modifier.fillMaxSize().background(
+                      modifier = Modifier.fillMaxSize().layerBackdrop(glassBackdrop).background(
                           Brush.linearGradient(
                               if (dark) listOf(themed(Color(0xFF0A2A5E), 0.48f), themed(Color(0xFF1B4C92), 0.42f), themed(Color(0xFF4F86CC), 0.36f))
                               else listOf(themed(Color(0xFFB7D9F8), 0.18f), themed(Color(0xFFE7F3FF), 0.10f), themed(Color(0xFF9FC8EF), 0.22f))
