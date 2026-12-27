@@ -1065,7 +1065,7 @@ jobs:
                   val breakMillisNow = current?.let { it.breakTotalMillis + if (isOnBreak) (clockNow - it.breakStartMillis).coerceAtLeast(0L) else 0L } ?: 0L
                   val breakSeconds = breakMillisNow / 1000L
                   val liveEarnings = elapsedMillis / 3600000.0 * (current?.rate ?: hourlyRate)
-                  Card(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(280)), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
+                  Card(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(280)).liquidBackdrop(glassBackdrop, RoundedCornerShape(28.dp), dark, accentColor), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Color.Transparent), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
                       Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                           Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                               Text(tr("Рабочая смена"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -1096,7 +1096,7 @@ jobs:
                       Triple(Icons.Default.Schedule, tr("Часы"), "${animatedMinutes.toInt() / 60}:${(animatedMinutes.toInt() % 60).toString().padStart(2, '0')}"),
                       Triple(Icons.Default.Payments, tr("Заработок"), "$currencySymbol${"%.2f".format(Locale.US, animatedMoney)}")
                   ).forEach { (icon, label, value) ->
-                      Card(Modifier.weight(1f), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                      Card(Modifier.weight(1f).liquidBackdrop(glassBackdrop, RoundedCornerShape(24.dp), dark, accentColor), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color.Transparent), border = cardBorder) {
                           Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                               Icon(icon, contentDescription = null, modifier = Modifier.size(30.dp))
                               Text(label, style = MaterialTheme.typography.bodyMedium)
@@ -1108,7 +1108,7 @@ jobs:
           }
           "overtime" -> {
                   val overtimeNow = overtimeMinutesForMonth(shifts, month, overtimeMode, dailyNormHours, weeklyNormHours)
-                  Card(Modifier.fillMaxWidth().clickable { overtimeMonth = month; showOvertimeDetails = true }, shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
+                  Card(Modifier.fillMaxWidth().liquidBackdrop(glassBackdrop, RoundedCornerShape(28.dp), dark, accentColor).clickable { overtimeMonth = month; showOvertimeDetails = true }, shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Color.Transparent), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
                                                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                                                 Text(tr("Текущий месяц"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
