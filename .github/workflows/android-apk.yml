@@ -738,6 +738,7 @@ jobs:
           @Composable
           private fun WorkCalendarApp(activity: MainActivity) {
               val scope = rememberCoroutineScope()
+              val appContext = androidx.compose.ui.platform.LocalContext.current
               val glassBackdrop = rememberLayerBackdrop()
               val key = stringPreferencesKey("shifts")
               val rateKey = doublePreferencesKey("hourly_rate")
@@ -1373,9 +1374,7 @@ jobs:
                                   Spacer(Modifier.height(20.dp))
                                   Text(
                                       "WorkCalendar • " + runCatching {
-                                          val packageInfo = androidx.compose.ui.platform.LocalContext.current.packageManager
-                                              .getPackageInfo(androidx.compose.ui.platform.LocalContext.current.packageName, 0)
-                                          packageInfo.versionName
+                                          appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
                                       }.getOrNull().orEmpty(),
                                       modifier = Modifier.fillMaxWidth().padding(bottom = 26.dp).clickable { versionTapCount++; if (versionTapCount >= 7) { versionTapCount = 0; showDeveloperMenu = true } },
                                       textAlign = TextAlign.Center,
