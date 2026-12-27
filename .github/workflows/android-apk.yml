@@ -609,8 +609,8 @@ jobs:
 
           @Composable
           private fun SettingsRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, value: String, dark: Boolean, onClick: () -> Unit) {
-              Surface(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.2.dp, if (dark) Color(0xBB59D8FF) else Color.White.copy(alpha = 0.82f))) {
-                  Row(Modifier.padding(horizontal = 16.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+              Surface(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.2.dp, if (dark) Color(0xBB59D8FF) else Color.White.copy(alpha = 0.82f))) {
+                  Row(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                       Icon(icon, contentDescription = null)
                       Text(title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                       Text(value, style = MaterialTheme.typography.bodyMedium)
@@ -765,7 +765,7 @@ jobs:
               var weeklyNormHours by remember { mutableDoubleStateOf(40.0) }
               val homeOrderKey = stringPreferencesKey("home_card_order")
               val settingsOrderKey = stringPreferencesKey("settings_card_order")
-              val defaultHomeOrder = listOf("welcome", "timer", "summary", "overtime", "progress")
+              val defaultHomeOrder = listOf("welcome", "timer", "summary", "overtime")
               val defaultSettingsOrder = listOf("rate", "overtime", "currency", "language", "theme", "accent")
               var homeOrder by remember { mutableStateOf(defaultHomeOrder) }
               var settingsOrder by remember { mutableStateOf(defaultSettingsOrder) }
@@ -1012,13 +1012,13 @@ jobs:
                               val animatedProgress by androidx.compose.animation.core.animateFloatAsState(monthProgress, animationSpec = tween(800), label = "monthProgress")
                               val cardColor = if (dark) Color(0xC9103555) else themed(Color(0xD9E7F4FF), 0.10f)
                               val cardBorder = BorderStroke(1.25.dp, Brush.linearGradient(listOf(Color(0xFF8BE8FF), Color(0xDD35CFFF), Color(0xAA268DFF), Color(0x8879CFFF))))
-                              Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp).verticalScroll(rememberScrollState()).pointerInput(tab) {
+                              Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).verticalScroll(rememberScrollState()).pointerInput(tab) {
                                   var drag = 0f
                                   detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
                               }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                   Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                  Surface(shape = RoundedCornerShape(14.dp), color = accentColor, border = BorderStroke(1.dp, Color.White.copy(alpha = 0.55f))) { Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.padding(9.dp), tint = Color.White) }
-                                  Text("WorkCalendar", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                  Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFF168BFF), border = BorderStroke(1.dp, Color(0xFF8BE8FF))) { Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.padding(10.dp).size(26.dp), tint = Color.White) }
+                                  Text("WorkCalendar", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                               }
                               homeOrder.forEach { cardId ->
                   key(cardId) {
@@ -1027,39 +1027,52 @@ jobs:
                       }) {
                           when (cardId) {
                   "welcome" -> {
-                  Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-                                                            Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag(LocalAppLanguage.current))).replaceFirstChar { it.uppercase(Locale.forLanguageTag(LocalAppLanguage.current)) }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
-                                                            Text(if (userName.isBlank()) tr("Добро пожаловать!") else tr("Добро пожаловать, ") + userName + "!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                  Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                                            Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag(LocalAppLanguage.current))).replaceFirstChar { it.uppercase(Locale.forLanguageTag(LocalAppLanguage.current)) }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                            Text(if (userName.isBlank()) tr("Добро пожаловать!") else tr("Добро пожаловать, ") + userName + "!", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                                                     }
                   }
                   "timer" -> {
                   val current = activeShift
+                  val todayShift = shifts.firstOrNull { it.date == LocalDate.now().toString() }
                   val isOnBreak = current?.breakStartMillis?.let { it > 0L } == true
                   val elapsedMillis = current?.let { (clockNow - it.startMillis - it.breakTotalMillis - if (isOnBreak) (clockNow - it.breakStartMillis).coerceAtLeast(0L) else 0L).coerceAtLeast(0L) } ?: 0L
                   val elapsedSeconds = elapsedMillis / 1000L
-                  val breakMillisNow = current?.let { it.breakTotalMillis + if (isOnBreak) (clockNow - it.breakStartMillis).coerceAtLeast(0L) else 0L } ?: 0L
-                  val breakSeconds = breakMillisNow / 1000L
-                  val liveEarnings = elapsedMillis / 3600000.0 * (current?.rate ?: hourlyRate)
-                  Card(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(280)), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
-                      Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                          Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                              Text(tr("Рабочая смена"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                              if (current != null) {
-                                  Surface(color = if (isOnBreak) Color(0xFFFFB74D).copy(alpha = 0.18f) else Color(0xFF4CAF50).copy(alpha = 0.16f), shape = RoundedCornerShape(50.dp)) {
-                                      Text(if (isOnBreak) tr("Перерыв") else tr("Идёт работа"), modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp), color = if (isOnBreak) Color(0xFFFFA726) else Color(0xFF4CAF50), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                                  }
-                              } else Text(tr("Готов к работе"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                  val shownShift = todayShift
+                  val shiftMinutes = shownShift?.paidMinutes() ?: 0
+                  val shiftEarnings = shownShift?.earnings() ?: 0.0
+                  Card(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(280)), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)) {
+                      Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                          Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                              Icon(Icons.Default.CalendarToday, contentDescription = null, tint = Color(0xFF8BE8FF), modifier = Modifier.size(22.dp))
+                              Text(tr("Рабочая смена"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                              Text(if (current != null) if (isOnBreak) tr("Перерыв") else tr("Идёт работа") else if (todayShift != null) tr("Завершена") else tr("Готов к работе"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                           }
-                          if (current == null) {
-                              Text(tr("Запусти таймер в начале рабочего дня — время и ставка сохранятся автоматически."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                              Button(onClick = { startWorkShift() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) { Icon(Icons.Default.PlayArrow, contentDescription = null); Spacer(Modifier.width(8.dp)); Text(tr("Начать смену"), fontWeight = FontWeight.SemiBold) }
+                          if (current != null) {
+                              Text(String.format(Locale.US, "%02d:%02d:%02d", elapsedSeconds / 3600, (elapsedSeconds / 60) % 60, elapsedSeconds % 60), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = if (isOnBreak) Color(0xFFFFB74D) else MaterialTheme.colorScheme.onSurface)
+                              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                  Text("Начало: ${current.start}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                  Text("$currencySymbol${"%.2f".format(Locale.US, elapsedMillis / 3600000.0 * current.rate)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                              }
+                              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                  OutlinedButton(onClick = { toggleWorkBreak() }, modifier = Modifier.weight(1f).height(42.dp), shape = RoundedCornerShape(14.dp)) { Text(if (isOnBreak) tr("Продолжить") else tr("Перерыв")) }
+                                  Button(onClick = { showFinishShiftConfirm = true }, modifier = Modifier.weight(1f).height(42.dp), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD94C4C))) { Text(tr("Завершить")) }
+                              }
+                          } else if (shownShift != null) {
+                              Text("${shownShift.start} – ${shownShift.end}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                              Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                      Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                      Text("${shiftMinutes / 60} ${tr("ч")} ${shiftMinutes % 60} ${tr("мин")}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                                  }
+                                  Text("$currencySymbol${"%.2f".format(Locale.US, shiftEarnings)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                              }
                           } else {
-                              Text(String.format(Locale.US, "%02d:%02d:%02d", elapsedSeconds / 3600, (elapsedSeconds / 60) % 60, elapsedSeconds % 60), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = if (isOnBreak) Color(0xFFFFA726) else MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                              Text("Начало: ${current.start} · Ставка: ${"%.2f".format(Locale.US, current.rate)} $currencySymbol/ч", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Перерыв: ${String.format(Locale.US, "%02d:%02d", breakSeconds / 3600, (breakSeconds / 60) % 60)}", style = MaterialTheme.typography.bodyMedium); Text("Заработок: ${"%.2f".format(Locale.US, liveEarnings)} $currencySymbol", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) }
-                              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                  OutlinedButton(onClick = { toggleWorkBreak() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp)) { Text(if (isOnBreak) tr("Продолжить") else tr("Перерыв")) }
-                                  Button(onClick = { showFinishShiftConfirm = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD94C4C))) { Text(tr("Завершить")) }
+                              Text(tr("Запусти таймер в начале рабочего дня — время и ставка сохранятся автоматически."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                              Button(onClick = { startWorkShift() }, modifier = Modifier.fillMaxWidth().height(46.dp), shape = RoundedCornerShape(16.dp)) {
+                                  Icon(Icons.Default.PlayArrow, contentDescription = null)
+                                  Spacer(Modifier.width(8.dp))
+                                  Text(tr("Начать смену"), fontWeight = FontWeight.SemiBold)
                               }
                           }
                       }
