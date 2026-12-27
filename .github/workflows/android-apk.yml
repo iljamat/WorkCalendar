@@ -956,7 +956,7 @@ jobs:
                                           Modifier.offset(x = indicatorOffset)
                                               .size(width = itemWidth, height = 58.dp)
                                               .background(
-                                                  Brush.linearGradient(listOf(themed(Color(0xFF65C8FF), 0.30f), accentColor, themed(Color(0xFF1558C8), 0.22f))),
+                                                  Brush.linearGradient(listOf(Color(0xFF19C9FF), Color(0xFF168BFF), Color(0xFF0753A8))),
                                                   RoundedCornerShape(50.dp)
                                               )
                                       )
@@ -970,7 +970,7 @@ jobs:
                                                   contentAlignment = Alignment.Center
                                               ) {
                                                   Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                      val tint = if (tab == index) Color.White else Color(0xFF14284A)
+                                                      val tint = if (tab == index) Color.White else if (dark) Color(0xFF9BCFEA) else Color(0xFF14284A)
                                                       Icon(icon, contentDescription = null, modifier = Modifier.size(26.dp), tint = tint)
                                                       Text(listOf(tr("Главная"), tr("Календарь"), tr("Настройки"))[index], color = tint, style = MaterialTheme.typography.labelSmall, maxLines = 1)
                                                   }
@@ -1069,13 +1069,14 @@ jobs:
               Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                   listOf(
                       Triple(Icons.Default.Schedule, tr("Часы"), "${animatedMinutes.toInt() / 60}:${(animatedMinutes.toInt() % 60).toString().padStart(2, '0')}"),
-                      Triple(Icons.Default.Payments, tr("Заработок"), "$currencySymbol${"%.2f".format(Locale.US, animatedMoney)}")
+                      Triple(Icons.Default.Payments, tr("Заработок"), "$currencySymbol${"%.2f".format(Locale.US, animatedMoney)}"),
+                      Triple(Icons.Default.Schedule, tr("Переработка"), "${overtimeMinutesForMonth(shifts, month, overtimeMode, dailyNormHours, weeklyNormHours) / 60}.${(overtimeMinutesForMonth(shifts, month, overtimeMode, dailyNormHours, weeklyNormHours) % 60).toString().padStart(2, '0')} ${tr("ч")}")
                   ).forEach { (icon, label, value) ->
                       Card(Modifier.weight(1f), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
-                          Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                              Icon(icon, contentDescription = null, modifier = Modifier.size(30.dp))
+                          Column(Modifier.fillMaxWidth().padding(11.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                              Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
                               Text(label, style = MaterialTheme.typography.bodyMedium)
-                              Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+                              Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
                           }
                       }
                   }
