@@ -17,7 +17,7 @@ on:
         required: false
         type: string
   push:
-    branches: [main]
+    branches: [main, test/hybrid-glass-v6]
     paths:
       - '.github/workflows/android-apk.yml'
 
@@ -916,8 +916,8 @@ jobs:
                   Scaffold(
                       modifier = Modifier.fillMaxSize().background(
                           Brush.linearGradient(
-                              if (dark) listOf(themed(Color(0xFF0A2A5E), 0.48f), themed(Color(0xFF1B4C92), 0.42f), themed(Color(0xFF4F86CC), 0.36f))
-                              else listOf(themed(Color(0xFFB7D9F8), 0.18f), themed(Color(0xFFE7F3FF), 0.10f), themed(Color(0xFF9FC8EF), 0.22f))
+                              if (dark) listOf(Color(0xFF04182F), Color(0xFF062C50), Color(0xFF073F68))
+                              else listOf(Color(0xFFEAF5FF), Color(0xFFD8EBFF), Color(0xFFC6E1FA))
                           )
                       ).drawWithContent {
                   val w = size.width; val h = size.height
@@ -940,9 +940,9 @@ jobs:
                           ) {
                               Surface(
                                   modifier = Modifier.fillMaxWidth(0.90f).height(76.dp),
-                                  color = themed(Color(0xE6DCEBFF), 0.08f),
+                                  color = if (dark) Color(0xD91B4D79) else Color(0xE6EAF5FF),
                                   shape = RoundedCornerShape(50.dp),
-                                  border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.34f) else Color.White.copy(alpha = 0.86f)),
+                                  border = BorderStroke(1.2.dp, if (dark) Color(0xAA75D9FF) else Color(0xCCFFFFFF)),
                                   shadowElevation = 12.dp
                               ) {
                                   BoxWithConstraints(Modifier.fillMaxSize().padding(5.dp)) {
@@ -1010,8 +1010,8 @@ jobs:
                               val animatedMinutes by androidx.compose.animation.core.animateFloatAsState(minutes.toFloat(), animationSpec = tween(650), label = "hoursCounter")
                               val animatedMoney by androidx.compose.animation.core.animateFloatAsState(money.toFloat(), animationSpec = tween(700), label = "moneyCounter")
                               val animatedProgress by androidx.compose.animation.core.animateFloatAsState(monthProgress, animationSpec = tween(800), label = "monthProgress")
-                              val cardColor = if (dark) themed(Color(0x554F86D0), 0.32f) else themed(Color(0xBFEAF5FF), 0.14f)
-                              val cardBorder = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f))
+                              val cardColor = if (dark) themed(Color(0xAA256AA6), 0.18f) else themed(Color(0xD9E7F4FF), 0.10f)
+                              val cardBorder = BorderStroke(1.25.dp, Brush.linearGradient(listOf(Color(0xFF72C8FF), Color(0xCC65E5F4), Color(0xAA8DBBFF))))
                               Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp).verticalScroll(rememberScrollState()).pointerInput(tab) {
                                   var drag = 0f
                                   detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
@@ -1040,7 +1040,7 @@ jobs:
                   val breakMillisNow = current?.let { it.breakTotalMillis + if (isOnBreak) (clockNow - it.breakStartMillis).coerceAtLeast(0L) else 0L } ?: 0L
                   val breakSeconds = breakMillisNow / 1000L
                   val liveEarnings = elapsedMillis / 3600000.0 * (current?.rate ?: hourlyRate)
-                  Card(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(280)), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
+                  Card(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(280)), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
                       Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                           Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                               Text(tr("Рабочая смена"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -1264,7 +1264,7 @@ jobs:
                   var open by remember { mutableStateOf(false) }
                   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                   SettingsRow(Icons.Default.Settings, tr("Расчёт переработки"), "", dark) { open = !open }
-                  if (open) Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = themed(Color(0x554F86D0), if (dark) 0.32f else 0.14f), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.34f else 0.78f)), elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
+                  if (open) Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = if (dark) Color(0xAA256AA6) else Color(0xD9E7F4FF), contentColor = MaterialTheme.colorScheme.onSurface), border = BorderStroke(1.25.dp, Brush.linearGradient(listOf(Color(0xFF72C8FF), Color(0xCC65E5F4), Color(0xAA8DBBFF)))), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
                                                         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                                             Text(tr("Расчёт переработки"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                                             Text(tr("Выберите правило расчёта сверхурочных часов."))
