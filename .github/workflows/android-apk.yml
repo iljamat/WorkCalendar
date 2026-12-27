@@ -79,7 +79,7 @@ jobs:
 
           android {
               namespace = "com.iljamat.workcalendar"
-              compileSdk = 35
+              compileSdk = 36
 
               defaultConfig {
                   applicationId = "com.iljamat.workcalendar"
@@ -126,6 +126,7 @@ jobs:
               implementation("androidx.compose.ui:ui-tooling-preview")
               implementation("androidx.compose.material3:material3")
               implementation("androidx.compose.animation:animation")
+              implementation("io.github.kyant0:backdrop:1.0.6")
               implementation("androidx.compose.material:material-icons-extended")
               implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
               implementation("androidx.datastore:datastore-preferences:1.1.1")
@@ -1793,7 +1794,7 @@ jobs:
           KOTLIN
       - name: Download Gradle
         run: |
-          curl -L --fail -o gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
+          curl -L --fail -o gradle.zip https://services.gradle.org/distributions/gradle-8.13-bin.zip
           unzip -q gradle.zip
 
       - name: Configure and verify persistent APK signing
@@ -1826,7 +1827,7 @@ jobs:
       - name: Build debug APK
         env:
           APP_VERSION_NAME: ${{ inputs.release_version || 'v1.1.1' }}
-        run: ./gradle-8.9/bin/gradle --no-daemon assembleDebug
+        run: ./gradle-8.13/bin/gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
