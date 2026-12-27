@@ -751,7 +751,7 @@ jobs:
               var tab by remember { mutableIntStateOf(0) }
               var showRateEditor by remember { mutableStateOf(false) }
               var showCurrencyPicker by remember { mutableStateOf(false) }
-              var showAccentPalette by remember { mutableStateOf(false) }
+              var showAccentPalette by remember { mutableStateOf(true) }
               var showOvertimeDetails by remember { mutableStateOf(false) }
               var showDayPanel by remember { mutableStateOf(false) }
               var showShiftBreakdown by remember { mutableStateOf(false) }
@@ -765,6 +765,7 @@ jobs:
               var dailyNormHours by remember { mutableDoubleStateOf(8.0) }
               var weeklyNormHours by remember { mutableDoubleStateOf(40.0) }
               val homeOrderKey = stringPreferencesKey("home_card_order")
+              val homeLayoutVersionKey = intPreferencesKey("home_layout_version")
               val settingsOrderKey = stringPreferencesKey("settings_card_order")
               val defaultHomeOrder = listOf("welcome", "timer", "summary", "overtime")
               val defaultSettingsOrder = listOf("rate", "overtime", "currency", "language", "theme", "accent")
@@ -797,7 +798,13 @@ jobs:
                   overtimeMode = prefs[overtimeModeKey] ?: "shift"
                   dailyNormHours = prefs[dailyNormKey] ?: 8.0
                   weeklyNormHours = prefs[weeklyNormKey] ?: 40.0
-                  homeOrder = normalizedOrder(prefs[homeOrderKey], defaultHomeOrder)
+                  val homeLayoutVersion = prefs[homeLayoutVersionKey] ?: 0
+                  if (homeLayoutVersion < 2) {
+                      homeOrder = defaultHomeOrder
+                      activity.store.edit { it[homeOrderKey] = defaultHomeOrder.joinToString(","); it[homeLayoutVersionKey] = 2 }
+                  } else {
+                      homeOrder = normalizedOrder(prefs[homeOrderKey], defaultHomeOrder)
+                  }
                   settingsOrder = normalizedOrder(prefs[settingsOrderKey], defaultSettingsOrder)
                   val raw = prefs[key] ?: "[]"
                   shifts = runCatching {
@@ -875,8 +882,8 @@ jobs:
                   darkColorScheme(
                       primary = Color(0xFF168BFF), onPrimary = Color.White, secondary = Color(0xFF38D9F5), secondaryContainer = Color(0xFF07517C), onSecondary = Color.White, onSecondaryContainer = Color.White, onSurfaceVariant = Color(0xFFB7D7EF), outline = Color(0xAA65D9FF),
                       background = Color(0xFF021321),
-                      surface = Color(0xC9245B87),
-                      surfaceVariant = Color(0xB82B6FA5),
+                      surface = Color(0x881B4568),
+                      surfaceVariant = Color(0x78305E82),
                       onSurface = Color(0xFFF4FAFF)
                   )
               } else {
@@ -922,15 +929,15 @@ jobs:
                           )
                       ).drawWithContent {
                   val w = size.width; val h = size.height
-                  listOf(0.55f to 0.10f, 0.72f to 0.14f).forEach { (y, a) ->
+                  listOf(0.48f to 0.22f, 0.66f to 0.18f, 0.82f to 0.12f).forEach { (y, a) ->
                       val wave = androidx.compose.ui.graphics.Path().apply {
                           moveTo(0f, h * y); cubicTo(w * 0.35f, h * (y + 0.12f), w * 0.6f, h * (y - 0.16f), w, h * (y - 0.1f))
                           lineTo(w, h); lineTo(0f, h); close()
                       }
-                      drawPath(wave, Brush.verticalGradient(listOf(Color(0xFF00D9FF).copy(alpha = a * 0.72f), Color(0xFF168BFF).copy(alpha = a * 0.20f), Color.Transparent)))
+                      drawPath(wave, Brush.verticalGradient(listOf(Color(0xFF00D9FF).copy(alpha = a * 0.92f), Color(0xFF168BFF).copy(alpha = a * 0.42f), Color.Transparent)))
                   }
                   val glowCenter = androidx.compose.ui.geometry.Offset(w * 0.88f, h * 0.16f)
-                  drawCircle(Brush.radialGradient(listOf(Color(0xFF00D9FF).copy(alpha = 0.16f), Color(0xFF168BFF).copy(alpha = 0.06f), Color.Transparent), center = glowCenter, radius = w * 0.72f), radius = w * 0.72f, center = glowCenter)
+                  drawCircle(Brush.radialGradient(listOf(Color(0xFF00D9FF).copy(alpha = 0.24f), Color(0xFF168BFF).copy(alpha = 0.10f), Color.Transparent), center = glowCenter, radius = w * 0.72f), radius = w * 0.72f, center = glowCenter)
                   drawContent()
               },
                       containerColor = Color.Transparent,
@@ -1013,7 +1020,7 @@ jobs:
                               val animatedMinutes by androidx.compose.animation.core.animateFloatAsState(minutes.toFloat(), animationSpec = tween(650), label = "hoursCounter")
                               val animatedMoney by androidx.compose.animation.core.animateFloatAsState(money.toFloat(), animationSpec = tween(700), label = "moneyCounter")
                               val animatedProgress by androidx.compose.animation.core.animateFloatAsState(monthProgress, animationSpec = tween(800), label = "monthProgress")
-                              val cardColor = if (dark) Color(0xC42B6FA5) else themed(Color(0xD9E7F4FF), 0.10f)
+                              val cardColor = if (dark) Color(0x88305E82) else themed(Color(0xD9E7F4FF), 0.10f)
                               val cardBorder = BorderStroke(1.25.dp, Brush.linearGradient(listOf(Color(0xFF8BE8FF), Color(0xDD35CFFF), Color(0xAA268DFF), Color(0x8879CFFF))))
                               Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).verticalScroll(rememberScrollState()).pointerInput(tab) {
                                   var drag = 0f
@@ -1133,7 +1140,7 @@ jobs:
                                    Spacer(Modifier.height(136.dp))
                                }
                            } else if (page == 1) {
-                              val cardColor = if (dark) Color(0xC42B6FA5) else themed(Color(0xBFEAF5FF), 0.14f)
+                              val cardColor = if (dark) Color(0x88305E82) else themed(Color(0xBFEAF5FF), 0.14f)
                               val cardBorder = BorderStroke(1.25.dp, Brush.linearGradient(listOf(Color(0xFF8BE8FF), Color(0xDD35CFFF), Color(0xAA268DFF))))
                               Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).verticalScroll(rememberScrollState())
                                   .pointerInput(month) {
@@ -1166,7 +1173,8 @@ jobs:
                                           }
                                           val firstOffset = month.atDay(1).dayOfWeek.value - 1
                                           val cells: List<LocalDate?> = List(firstOffset) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
-                                          LazyVerticalGrid(columns = GridCells.Fixed(7), modifier = Modifier.height(300.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
+                                          val calendarRows = (cells.size + 6) / 7
+                                          LazyVerticalGrid(columns = GridCells.Fixed(7), modifier = Modifier.height((calendarRows * 42).dp), contentPadding = PaddingValues(vertical = 2.dp)) {
                                               items(cells) { date ->
                                                   Box(Modifier.aspectRatio(1.05f).padding(2.dp).then(if (date != null) Modifier.clickable {
                                                       if (selected == date && showDayPanel) showDayPanel = false
