@@ -86,7 +86,7 @@ jobs:
                   minSdk = 26
                   targetSdk = 35
                   versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 23)
-                  versionName = System.getenv("APP_VERSION_NAME") ?: "v1.1.1"
+                  versionName = System.getenv("APP_VERSION_NAME") ?: "1.2.1"
               }
 
               signingConfigs {
@@ -230,6 +230,7 @@ jobs:
           import androidx.compose.material.icons.filled.CalendarMonth
           import androidx.compose.material.icons.filled.Home
           import androidx.compose.material.icons.filled.PlayArrow
+          import androidx.compose.material.icons.filled.Notifications
           import androidx.compose.ui.draw.drawWithContent
           import androidx.compose.material.icons.filled.Language
           import androidx.compose.material.icons.filled.Euro
@@ -276,6 +277,14 @@ jobs:
           }
           private val appTranslations = mapOf(
               "Доступно обновление" to mapOf("lv" to "Pieejams atjauninājums", "en" to "Update available"),
+              "История обновлений" to mapOf("lv" to "Atjauninājumu vēsture", "en" to "Update history"),
+              "Добавлен журнал изменений и колокольчик уведомлений." to mapOf("lv" to "Pievienota izmaiņu vēsture un paziņojumu zvaniņš.", "en" to "Added a changelog and notification bell."),
+              "Добавлен индикатор доступного обновления." to mapOf("lv" to "Pievienots pieejama atjauninājuma indikators.", "en" to "Added an available-update indicator."),
+              "Добавлена ручная проверка обновлений в настройках." to mapOf("lv" to "Iestatījumos pievienota manuāla atjauninājumu pārbaude.", "en" to "Added a manual update check in Settings."),
+              "Сохранена существующая безопасная установка обновлений с проверкой SHA-256." to mapOf("lv" to "Saglabāta droša atjauninājumu instalēšana ar SHA-256 pārbaudi.", "en" to "Kept the existing secure update installation with SHA-256 verification."),
+              "Проверить обновления" to mapOf("lv" to "Pārbaudīt atjauninājumus", "en" to "Check for updates"),
+              "Проверка обновлений…" to mapOf("lv" to "Pārbauda atjauninājumus…", "en" to "Checking for updates…"),
+              "Установлена последняя версия." to mapOf("lv" to "Ir instalēta jaunākā versija.", "en" to "You have the latest version."),
               "Обновление опубликовано разработчиком и готово к установке." to mapOf("lv" to "Izstrādātājs ir publicējis atjauninājumu, un tas ir gatavs instalēšanai.", "en" to "The developer has published an update and it is ready to install."),
               "Скачать обновление" to mapOf("lv" to "Lejupielādēt atjauninājumu", "en" to "Download update"),
               "Позже" to mapOf("lv" to "Vēlāk", "en" to "Later"),
@@ -503,7 +512,13 @@ jobs:
                   setContent { WorkCalendarApp(this) }
               }
 
-              private fun checkApprovedUpdate() {
+              var updateCheckStatus by mutableStateOf<String?>(null)
+                  private set
+
+              fun checkForUpdates() { checkApprovedUpdate(manualCheck = true) }
+
+              private fun checkApprovedUpdate(manualCheck: Boolean = false) {
+                  if (manualCheck) updateCheckStatus = "Проверка обновлений…"
                   lifecycleScope.launch {
                       val update = withContext(Dispatchers.IO) {
                           try {
@@ -530,7 +545,12 @@ jobs:
                               }
                           } catch (_: Exception) { null }
                       }
-                      if (update != null) availableUpdate = update
+                      if (update != null) {
+                          availableUpdate = update
+                          if (manualCheck) updateCheckStatus = "Доступно обновление: ${update.version}"
+                      } else if (manualCheck) {
+                          updateCheckStatus = "Установлена последняя версия."
+                      }
                   }
               }
 
@@ -729,6 +749,7 @@ jobs:
               var showLanguagePicker by remember { mutableStateOf(false) }
               var versionTapCount by remember { mutableIntStateOf(0) }
               var showDeveloperMenu by remember { mutableStateOf(false) }
+              var showReleaseNotes by remember { mutableStateOf(false) }
               val themeKey = stringPreferencesKey("app_theme")
               val currencyKey = stringPreferencesKey("currency")
               val accentColorKey = stringPreferencesKey("accent_color")
@@ -1019,6 +1040,11 @@ jobs:
                                   Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                   Surface(shape = RoundedCornerShape(14.dp), color = accentColor, border = BorderStroke(1.dp, Color.White.copy(alpha = 0.55f))) { Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.padding(9.dp), tint = Color.White) }
                                   Text("WorkCalendar", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                      Spacer(Modifier.weight(1f))
+                                      Box(Modifier.size(38.dp).clickable { showReleaseNotes = true }, contentAlignment = Alignment.Center) {
+                                          Icon(Icons.Default.Notifications, contentDescription = tr("История обновлений"), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(23.dp))
+                                          if (activity.availableUpdate != null) Box(Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 3.dp).size(8.dp).background(Color(0xFFFF5B62), RoundedCornerShape(50)))
+                                      }
                               }
                               homeOrder.forEach { cardId ->
                   key(cardId) {
@@ -1352,6 +1378,8 @@ jobs:
                                       style = MaterialTheme.typography.labelSmall,
                                       color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                   )
+                                  TextButton(onClick = { activity.checkForUpdates() }, modifier = Modifier.fillMaxWidth()) { Text(tr("Проверить обновления")) }
+                                  activity.updateCheckStatus?.let { status -> Text(status, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                                   Spacer(Modifier.height(110.dp))
 
                               }
@@ -1487,6 +1515,29 @@ jobs:
                               }
                           },
                           confirmButton = { TextButton(onClick = { showCurrencyPicker = false }) { Text(tr("Закрыть")) } }
+                      )
+                  }
+                  if (showReleaseNotes) {
+                      AlertDialog(
+                          onDismissRequest = { showReleaseNotes = false },
+                          shape = RoundedCornerShape(26.dp),
+                          containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE),
+                          title = { Text(tr("История обновлений")) },
+                          text = {
+                              Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                  Text("WorkCalendar 1.2.1", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                  Text(tr("Добавлен журнал изменений и колокольчик уведомлений."))
+                                  Text("• " + tr("Добавлен индикатор доступного обновления."))
+                                  Text("• " + tr("Добавлена ручная проверка обновлений в настройках."))
+                                  Text("• " + tr("Сохранена существующая безопасная установка обновлений с проверкой SHA-256."))
+                                  activity.availableUpdate?.let { update ->
+                                      HorizontalDivider()
+                                      Text(tr("Доступно обновление") + ": ${update.version}", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                                      Text(update.notes)
+                                  }
+                              }
+                          },
+                          confirmButton = { TextButton(onClick = { showReleaseNotes = false }) { Text(tr("Закрыть")) } }
                       )
                   }
                   activity.availableUpdate?.let { update ->
@@ -1825,7 +1876,7 @@ jobs:
 
       - name: Build debug APK
         env:
-          APP_VERSION_NAME: ${{ inputs.release_version || 'v1.1.1' }}
+          APP_VERSION_NAME: ${{ inputs.release_version || '1.2.1' }}
         run: ./gradle-8.9/bin/gradle --no-daemon assembleDebug
 
       - name: Upload APK
