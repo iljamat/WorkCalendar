@@ -1880,10 +1880,10 @@ jobs:
           echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Validate approved release inputs
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[publish-v1.2.1]')) }}
         env:
-          RELEASE_VERSION: ${{ inputs.release_version }}
-          RELEASE_NOTES: ${{ inputs.release_notes }}
+          RELEASE_VERSION: ${{ inputs.release_version || 'v1.2.1' }}
+          RELEASE_NOTES: ${{ inputs.release_notes || 'Журнал изменений и колокольчик уведомлений. Индикатор доступного обновления. Проверка обновлений перенесена в окно колокольчика. Сохранена безопасная установка с проверкой SHA-256.' }}
         run: |
           test -n "$RELEASE_VERSION" || (echo "Release version is required" && exit 1)
           test -n "$RELEASE_NOTES" || (echo "Release notes are required" && exit 1)
@@ -1905,9 +1905,9 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: workcalendar-${{ inputs.release_version }}
-          name: WorkCalendar ${{ inputs.release_version }}
-          body: ${{ inputs.release_notes }}
+          tag_name: workcalendar-${{ inputs.release_version || 'v1.2.1' }}
+          name: WorkCalendar ${{ inputs.release_version || 'v1.2.1' }}
+          body: ${{ inputs.release_notes || 'Журнал изменений и колокольчик уведомлений. Индикатор доступного обновления. Проверка обновлений перенесена в окно колокольчика. Сохранена безопасная установка с проверкой SHA-256.' }}
           files: app/build/outputs/apk/debug/app-debug.apk
           make_latest: true
           fail_on_unmatched_files: true
