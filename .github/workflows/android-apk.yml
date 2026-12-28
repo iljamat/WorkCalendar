@@ -17,7 +17,7 @@ on:
         required: false
         type: string
   push:
-    branches: [main]
+    branches: [main, test/v1.2.1-release-candidate]
     paths:
       - '.github/workflows/android-apk.yml'
 
@@ -285,6 +285,7 @@ jobs:
               "Проверить обновления" to mapOf("lv" to "Pārbaudīt atjauninājumus", "en" to "Check for updates"),
               "Проверка обновлений…" to mapOf("lv" to "Pārbauda atjauninājumus…", "en" to "Checking for updates…"),
               "Установлена последняя версия." to mapOf("lv" to "Ir instalēta jaunākā versija.", "en" to "You have the latest version."),
+              "Не удалось проверить обновления. Проверьте подключение к интернету." to mapOf("lv" to "Neizdevās pārbaudīt atjauninājumus. Pārbaudiet interneta savienojumu.", "en" to "Could not check for updates. Check your internet connection."),
               "Обновление опубликовано разработчиком и готово к установке." to mapOf("lv" to "Izstrādātājs ir publicējis atjauninājumu, un tas ir gatavs instalēšanai.", "en" to "The developer has published an update and it is ready to install."),
               "Скачать обновление" to mapOf("lv" to "Lejupielādēt atjauninājumu", "en" to "Download update"),
               "Позже" to mapOf("lv" to "Vēlāk", "en" to "Later"),
@@ -520,6 +521,7 @@ jobs:
               private fun checkApprovedUpdate(manualCheck: Boolean = false) {
                   if (manualCheck) updateCheckStatus = "Проверка обновлений…"
                   lifecycleScope.launch {
+                      var checkFailed = false
                       val update = withContext(Dispatchers.IO) {
                           try {
                               val connection = (URL("https://raw.githubusercontent.com/iljamat/WorkCalendar/main/update.json").openConnection() as HttpURLConnection).apply {
@@ -543,13 +545,13 @@ jobs:
                               } finally {
                                   connection.disconnect()
                               }
-                          } catch (_: Exception) { null }
+                          } catch (_: Exception) { checkFailed = true; null }
                       }
                       if (update != null) {
                           availableUpdate = update
                           if (manualCheck) updateCheckStatus = "Доступно обновление: ${update.version}"
                       } else if (manualCheck) {
-                          updateCheckStatus = "Установлена последняя версия."
+                          updateCheckStatus = if (checkFailed) "Не удалось проверить обновления. Проверьте подключение к интернету." else "Установлена последняя версия."
                       }
                   }
               }
