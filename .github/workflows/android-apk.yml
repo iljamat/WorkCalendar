@@ -680,8 +680,6 @@ jobs:
                            scaleX = scale
                            scaleY = scale
                            shadowElevation = lift
-                           shape = RoundedCornerShape(28.dp)
-                           clip = true
                        }
                       .pointerInput(id) {
                           detectDragGesturesAfterLongPress(
@@ -1148,7 +1146,7 @@ jobs:
                                                     }
                   }
                   "progress" -> {
-                  Card(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
+                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
                                                         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                                                 Text(tr("Прогресс месяца"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -1191,7 +1189,7 @@ jobs:
                                       Text("WorkCalendar", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                   }
                                   Text(tr("Календарь"), modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp, bottom = 2.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                                  Card(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)) {
+                                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)) {
                                       Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp)) {
                                           Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                               IconButton(onClick = { month = month.minusMonths(1) }) { Icon(Icons.Default.ArrowBack, contentDescription = tr("Предыдущий месяц")) }
