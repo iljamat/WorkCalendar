@@ -1042,7 +1042,7 @@ jobs:
                               val animatedMinutes by androidx.compose.animation.core.animateFloatAsState(minutes.toFloat(), animationSpec = tween(650), label = "hoursCounter")
                               val animatedMoney by androidx.compose.animation.core.animateFloatAsState(money.toFloat(), animationSpec = tween(700), label = "moneyCounter")
                               val animatedProgress by androidx.compose.animation.core.animateFloatAsState(monthProgress, animationSpec = tween(800), label = "monthProgress")
-                              val cardColor = if (dark) Color(0x55265373) else themed(Color(0xD9E7F4FF), 0.10f)
+                              val cardColor = if (dark) Color(0x88305E82) else themed(Color(0xD9E7F4FF), 0.10f)
                               val cardBorder = BorderStroke(1.35.dp, Brush.linearGradient(listOf(Color(0xFF9AF0FF), Color(0xEE35CFFF), Color(0xCC168BFF), Color(0x9979CFFF))))
                               Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).verticalScroll(rememberScrollState()).pointerInput(tab) {
                                   var drag = 0f
@@ -1169,7 +1169,7 @@ jobs:
                                    Spacer(Modifier.height(136.dp))
                                }
                            } else if (page == 1) {
-                              val cardColor = if (dark) Color(0x66305E82) else themed(Color(0xBFEAF5FF), 0.14f)
+                              val cardColor = if (dark) Color(0x88305E82) else themed(Color(0xBFEAF5FF), 0.14f)
                               val cardBorder = BorderStroke(1.25.dp, Brush.linearGradient(listOf(Color(0xFF8BE8FF), Color(0xDD35CFFF), Color(0xAA268DFF))))
                               Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).verticalScroll(rememberScrollState())
                                   .pointerInput(month) {
@@ -1446,7 +1446,7 @@ jobs:
                   }
                   if (showEditor && selected != null) {
                       ShiftDialog(
-                          date = selected!!, initial = editing, defaultRate = hourlyRate,
+                          date = selected!!, initial = editing, defaultRate = hourlyRate, dark = dark,
                           onDismiss = { showEditor = false; editing = null },
                            onSave = { shift ->
                                val updated = if (editing == null) {
@@ -1616,7 +1616,7 @@ jobs:
               }
               if (showRateEditor) {
                       RateDialog(
-                          currentRate = hourlyRate,
+                          currentRate = hourlyRate, dark = dark,
                           onDismiss = { showRateEditor = false },
                           onSave = { value, replaceRecent ->
                               saveRate(value, replaceRecent)
@@ -1731,8 +1731,11 @@ jobs:
               }
           
           @Composable
-          private fun TimeInput(label: String, value: String, onValueChange: (String) -> Unit) {
+          private fun TimeInput(label: String, value: String, dark: Boolean, onValueChange: (String) -> Unit) {
               val parts = value.split(":")
+              val inputText = if (dark) Color(0xFFF4FAFF) else Color(0xFF18263A)
+              val inputMuted = if (dark) Color(0xFFB7D7EF) else Color(0xFF60758C)
+              val inputColors = OutlinedTextFieldDefaults.colors(focusedTextColor = inputText, unfocusedTextColor = inputText, cursorColor = Color(0xFF35B8FF), focusedBorderColor = Color(0xFF35B8FF), unfocusedBorderColor = if (dark) Color(0xAA65D9FF) else Color(0xFF78CFE8), focusedLabelColor = Color(0xFF35B8FF), unfocusedLabelColor = inputMuted, focusedPlaceholderColor = inputMuted, unfocusedPlaceholderColor = inputMuted)
               var hour by remember(value) { mutableStateOf(parts.getOrNull(0)?.take(2) ?: "") }
               var minute by remember(value) { mutableStateOf(parts.getOrNull(1)?.take(2) ?: "") }
               Column(Modifier.width(124.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1745,7 +1748,7 @@ jobs:
                               onValueChange("$hour:$minute")
                           },
                           modifier = Modifier.width(52.dp).height(48.dp), shape = RoundedCornerShape(12.dp), singleLine = true,
-                          textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), placeholder = { Text(tr("ЧЧ"), textAlign = TextAlign.Center) }
+                          textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center, color = inputText), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), placeholder = { Text(tr("ЧЧ"), textAlign = TextAlign.Center) }, colors = inputColors
                       )
                       Text(":", fontWeight = FontWeight.Bold)
                       OutlinedTextField(
@@ -1755,7 +1758,7 @@ jobs:
                               onValueChange("$hour:$minute")
                           },
                           modifier = Modifier.width(52.dp).height(48.dp), shape = RoundedCornerShape(12.dp), singleLine = true,
-                          textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), placeholder = { Text(tr("ММ"), textAlign = TextAlign.Center) }
+                          textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center, color = inputText), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), placeholder = { Text(tr("ММ"), textAlign = TextAlign.Center) }, colors = inputColors
                       )
                   }
                   TextButton(onClick = {
@@ -1771,7 +1774,7 @@ jobs:
           
           @Composable
           private fun ShiftDialog(
-              date: LocalDate, initial: Shift?, defaultRate: Double, onDismiss: () -> Unit,
+              date: LocalDate, initial: Shift?, defaultRate: Double, dark: Boolean, onDismiss: () -> Unit,
               onSave: (Shift) -> Unit, onDelete: () -> Unit
           ) {
               var start by remember { mutableStateOf(initial?.start ?: "08:00") }
@@ -1782,16 +1785,15 @@ jobs:
               AlertDialog(
                   onDismissRequest = onDismiss,
                   shape = RoundedCornerShape(30.dp),
-                  containerColor = if (MaterialTheme.colorScheme.onSurface == Color(0xFFF2F6FF))
-                      Color(0xFF17263B) else Color(0xFFF8FAFE),
+                  colors = AlertDialogDefaults.colors(containerColor = if (dark) Color(0xFF10283D) else Color(0xFFF8FAFE), titleContentColor = if (dark) Color(0xFFF4FAFF) else Color(0xFF18263A), textContentColor = if (dark) Color(0xFFD4E7F5) else Color(0xFF42566B)),
                   tonalElevation = 0.dp,
                   title = { Text(if (initial == null) tr("Новая смена") else tr("Изменить смену")) },
                   text = {
                       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                           Text(date.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")))
                           Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {
-                              TimeInput(tr("Начало"), start) { start = it }
-                              TimeInput(tr("Окончание"), end) { end = it }
+                              TimeInput(tr("Начало"), start, dark) { start = it }
+                              TimeInput(tr("Окончание"), end, dark) { end = it }
                           }
                           OutlinedTextField(pause, { pause = it.filter(Char::isDigit).take(3) },
                               label = { Text(tr("Перерыв, минут")) }, singleLine = true)
@@ -1826,7 +1828,7 @@ jobs:
           
           @Composable
           private fun RateDialog(
-              currentRate: Double, onDismiss: () -> Unit, onSave: (Double, Boolean) -> Unit
+              currentRate: Double, dark: Boolean, onDismiss: () -> Unit, onSave: (Double, Boolean) -> Unit
           ) {
               var rate by remember { mutableStateOf("%.2f".format(Locale.US, currentRate)) }
               var replaceRecent by remember { mutableStateOf(false) }
@@ -1839,13 +1841,7 @@ jobs:
                   title = { Text(tr("Изменить почасовую ставку")) },
                   text = {
                       Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                          OutlinedTextField(
-                              value = rate,
-                              onValueChange = { rate = it.replace(',', '.').filter { c -> c.isDigit() || c == '.' } },
-                              label = { Text(tr("Ставка, /час")) },
-                              singleLine = true,
-                              keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-                          )
+                          OutlinedTextField(value = rate, onValueChange = { rate = it.replace(',', '.').filter { c -> c.isDigit() || c == '.' } }, label = { Text(tr("Ставка, /час")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), textStyle = MaterialTheme.typography.bodyLarge.copy(color = if (dark) Color(0xFFF4FAFF) else Color(0xFF18263A)), colors = OutlinedTextFieldDefaults.colors(focusedTextColor = if (dark) Color(0xFFF4FAFF) else Color(0xFF18263A), unfocusedTextColor = if (dark) Color(0xFFF4FAFF) else Color(0xFF18263A), cursorColor = Color(0xFF35B8FF), focusedBorderColor = Color(0xFF35B8FF), unfocusedBorderColor = if (dark) Color(0xAA65D9FF) else Color(0xFF78CFE8), focusedLabelColor = Color(0xFF35B8FF), unfocusedLabelColor = if (dark) Color(0xFFB7D7EF) else Color(0xFF60758C)))
                           Text(tr("Как применить новую ставку?"))
                           Row(verticalAlignment = Alignment.CenterVertically) {
                               RadioButton(selected = !replaceRecent, onClick = { replaceRecent = false })
