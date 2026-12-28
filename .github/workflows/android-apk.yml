@@ -1902,7 +1902,7 @@ jobs:
           retention-days: 14
 
       - name: Publish approved release
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[publish-v1.2.1]')) }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: workcalendar-${{ inputs.release_version || 'v1.2.1' }}
@@ -1913,11 +1913,11 @@ jobs:
           fail_on_unmatched_files: true
 
       - name: Update approved release manifest
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[publish-v1.2.1]')) }}
         env:
-          RELEASE_VERSION: ${{ inputs.release_version }}
-          RELEASE_NOTES: ${{ inputs.release_notes }}
-          APK_URL: https://github.com/${{ github.repository }}/releases/download/workcalendar-${{ inputs.release_version }}/app-debug.apk
+          RELEASE_VERSION: ${{ inputs.release_version || 'v1.2.1' }}
+          RELEASE_NOTES: ${{ inputs.release_notes || 'Журнал изменений и колокольчик уведомлений. Индикатор доступного обновления. Проверка обновлений перенесена в окно колокольчика. Сохранена безопасная установка с проверкой SHA-256.' }}
+          APK_URL: https://github.com/${{ github.repository }}/releases/download/workcalendar-${{ inputs.release_version || 'v1.2.1' }}/app-debug.apk
         run: |
           APK_SHA256=$(sha256sum app/build/outputs/apk/debug/app-debug.apk | cut -d ' ' -f 1)
           jq -n --arg version "$RELEASE_VERSION" --arg notes "$RELEASE_NOTES" --arg url "$APK_URL" --arg sha256 "$APK_SHA256" --arg published "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson versionCode "$GITHUB_RUN_NUMBER" '{enabled:true, version:$version, versionCode:$versionCode, notes:$notes, apkUrl:$url, sha256:$sha256, publishedAt:$published}' > update.json
