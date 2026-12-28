@@ -280,7 +280,7 @@ jobs:
               "История обновлений" to mapOf("lv" to "Atjauninājumu vēsture", "en" to "Update history"),
               "Добавлен журнал изменений и колокольчик уведомлений." to mapOf("lv" to "Pievienota izmaiņu vēsture un paziņojumu zvaniņš.", "en" to "Added a changelog and notification bell."),
               "Добавлен индикатор доступного обновления." to mapOf("lv" to "Pievienots pieejama atjauninājuma indikators.", "en" to "Added an available-update indicator."),
-              "Добавлена ручная проверка обновлений в настройках." to mapOf("lv" to "Iestatījumos pievienota manuāla atjauninājumu pārbaude.", "en" to "Added a manual update check in Settings."),
+              "Добавлена ручная проверка обновлений в колокольчике." to mapOf("lv" to "Zvana izvēlnē pievienota manuāla atjauninājumu pārbaude.", "en" to "Added a manual update check in the notification bell."),
               "Сохранена существующая безопасная установка обновлений с проверкой SHA-256." to mapOf("lv" to "Saglabāta droša atjauninājumu instalēšana ar SHA-256 pārbaudi.", "en" to "Kept the existing secure update installation with SHA-256 verification."),
               "Проверить обновления" to mapOf("lv" to "Pārbaudīt atjauninājumus", "en" to "Check for updates"),
               "Проверка обновлений…" to mapOf("lv" to "Pārbauda atjauninājumus…", "en" to "Checking for updates…"),
@@ -1380,9 +1380,7 @@ jobs:
                                       style = MaterialTheme.typography.labelSmall,
                                       color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                   )
-                                  TextButton(onClick = { activity.checkForUpdates() }, modifier = Modifier.fillMaxWidth()) { Text(tr("Проверить обновления")) }
-                                  activity.updateCheckStatus?.let { status -> Text(status, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                                  Spacer(Modifier.height(110.dp))
+                                   Spacer(Modifier.height(110.dp))
 
                               }
 
@@ -1530,8 +1528,11 @@ jobs:
                                   Text("WorkCalendar 1.2.1", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                   Text(tr("Добавлен журнал изменений и колокольчик уведомлений."))
                                   Text("• " + tr("Добавлен индикатор доступного обновления."))
-                                  Text("• " + tr("Добавлена ручная проверка обновлений в настройках."))
+                                  Text("• " + tr("Добавлена ручная проверка обновлений в колокольчике."))
                                   Text("• " + tr("Сохранена существующая безопасная установка обновлений с проверкой SHA-256."))
+                                  activity.updateCheckStatus?.let { status ->
+                                      Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                  }
                                   activity.availableUpdate?.let { update ->
                                       HorizontalDivider()
                                       Text(tr("Доступно обновление") + ": ${update.version}", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
@@ -1539,7 +1540,18 @@ jobs:
                                   }
                               }
                           },
-                          confirmButton = { TextButton(onClick = { showReleaseNotes = false }) { Text(tr("Закрыть")) } }
+                          confirmButton = {
+                              Row(
+                                  modifier = Modifier.fillMaxWidth(),
+                                  horizontalArrangement = Arrangement.SpaceBetween,
+                                  verticalAlignment = Alignment.CenterVertically
+                              ) {
+                                  TextButton(onClick = { activity.checkForUpdates() }) {
+                                      Text(tr("Проверить обновления"))
+                                  }
+                                  TextButton(onClick = { showReleaseNotes = false }) { Text(tr("Закрыть")) }
+                              }
+                          }
                       )
                   }
                   activity.availableUpdate?.let { update ->
