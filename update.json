@@ -1,9 +1,9 @@
 {
   "enabled": true,
-  "version": "v1.2.0",
-  "versionCode": 113,
-  "notes": "Hybrid Glass V6. Исправлены визуальные артефакты главной и календаря, добавлен журнал обновлений и обновлена версия приложения.",
-  "apkUrl": "https://github.com/iljamat/WorkCalendar/releases/download/workcalendar-v1.2.0/app-debug.apk",
-  "sha256": "bc5d1d053fd092527a35350709ad6fcfc233e54688a412a5b431df2e48623b96",
-  "publishedAt": "2026-12-28T07:55:06Z"
+  "version": "v1.2.1",
+  "versionCode": 121,
+  "notes": "Журнал изменений и колокольчик уведомлений. Индикатор доступного обновления. Проверка обновлений перенесена в окно колокольчика. Сохранена безопасная установка с проверкой SHA-256.",
+  "apkUrl": "https://github.com/iljamat/WorkCalendar/releases/download/workcalendar-v1.2.1/app-debug.apk",
+  "sha256": "0af119242eba4b592e4534e37b69853ec10bcd96afd276703be81d19e3abe8c4",
+  "publishedAt": "2026-12-28T13:07:13Z"
 }
