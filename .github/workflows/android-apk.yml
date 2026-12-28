@@ -17,7 +17,7 @@ on:
         required: false
         type: string
   push:
-    branches: [main, test/v1.2.1-release-candidate]
+    branches: [main, test/v1.2.1-release-candidate, feature/v1.3.0-earnings-statistics]
     paths:
       - '.github/workflows/android-apk.yml'
 
@@ -231,6 +231,7 @@ jobs:
           import androidx.compose.material.icons.filled.Home
           import androidx.compose.material.icons.filled.PlayArrow
           import androidx.compose.material.icons.filled.Notifications
+          import androidx.compose.material.icons.filled.Close
           import androidx.compose.ui.draw.drawWithContent
           import androidx.compose.material.icons.filled.Language
           import androidx.compose.material.icons.filled.Euro
@@ -321,6 +322,14 @@ jobs:
               "Завершить" to mapOf("lv" to "Pabeigt", "en" to "Finish"),
               "Часы" to mapOf("lv" to "Stundas", "en" to "Hours"),
               "Заработок" to mapOf("lv" to "Peļņa", "en" to "Earnings"),
+              "Статистика заработка" to mapOf("lv" to "Peļņas statistika", "en" to "Earnings statistics"),
+              "Общий заработок" to mapOf("lv" to "Kopējā peļņa", "en" to "Total earnings"),
+              "Среднее за смену" to mapOf("lv" to "Vidēji par maiņu", "en" to "Average per shift"),
+              "Смены за период" to mapOf("lv" to "Maiņas periodā", "en" to "Shifts in period"),
+              "День" to mapOf("lv" to "Diena", "en" to "Day"),
+              "Неделя" to mapOf("lv" to "Nedēļa", "en" to "Week"),
+              "Месяц" to mapOf("lv" to "Mēnesis", "en" to "Month"),
+              "Год" to mapOf("lv" to "Gads", "en" to "Year"),
               "Переработка за месяц" to mapOf("lv" to "Virsstundas mēnesī", "en" to "Monthly overtime"),
               "Подробнее" to mapOf("lv" to "Vairāk", "en" to "Details"),
               "Переработки нет" to mapOf("lv" to "Virsstundu nav", "en" to "No overtime"),
