@@ -1078,7 +1078,7 @@ jobs:
                   val shownShift = todayShift
                   val shiftMinutes = shownShift?.paidMinutes() ?: 0
                   val shiftEarnings = shownShift?.earnings() ?: 0.0
-                  Card(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(280)), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 9.dp)) {
+                  Surface(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(280)), shape = RoundedCornerShape(26.dp), color = cardColor, contentColor = MaterialTheme.colorScheme.onSurface, border = cardBorder, shadowElevation = 9.dp) {
                       Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
                           Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                               Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = Color(0xFF8BE8FF), modifier = Modifier.size(22.dp))
@@ -1127,7 +1127,7 @@ jobs:
                       Triple(Icons.Default.Payments, tr("Заработок"), "$currencySymbol${"%.2f".format(Locale.US, animatedMoney)}"),
                       Triple(Icons.Default.Schedule, tr("Переработка"), "${overtimeMinutesForMonth(shifts, month, overtimeMode, dailyNormHours, weeklyNormHours) / 60}.${(overtimeMinutesForMonth(shifts, month, overtimeMode, dailyNormHours, weeklyNormHours) % 60).toString().padStart(2, '0')} ${tr("ч")}")
                   ).forEach { (icon, label, value) ->
-                      Card(Modifier.weight(1f), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
+                      Surface(Modifier.weight(1f), shape = RoundedCornerShape(22.dp), color = cardColor, contentColor = MaterialTheme.colorScheme.onSurface, border = cardBorder, shadowElevation = 4.dp) {
                           Column(Modifier.fillMaxWidth().padding(11.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                               Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
                               Text(label, style = MaterialTheme.typography.bodyMedium)
@@ -1139,7 +1139,7 @@ jobs:
           }
           "overtime" -> {
                   val overtimeNow = overtimeMinutesForMonth(shifts, month, overtimeMode, dailyNormHours, weeklyNormHours)
-                  Card(Modifier.fillMaxWidth().clickable { overtimeMonth = month; showOvertimeDetails = true }, shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
+                  Surface(Modifier.fillMaxWidth().clickable { overtimeMonth = month; showOvertimeDetails = true }, shape = RoundedCornerShape(28.dp), color = cardColor, contentColor = MaterialTheme.colorScheme.onSurface, border = cardBorder, shadowElevation = 0.dp) {
                                                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                                                 Text(tr("Текущий месяц"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -1150,7 +1150,7 @@ jobs:
                                                     }
                   }
                   "progress" -> {
-                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)) {
+                  Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = cardColor, contentColor = MaterialTheme.colorScheme.onSurface, border = cardBorder, shadowElevation = 0.dp) {
                                                         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                                                 Text(tr("Прогресс месяца"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -1193,7 +1193,7 @@ jobs:
                                       Text("WorkCalendar", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                   }
                                   Text(tr("Календарь"), modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp, bottom = 2.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                                  Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)) {
+                                  Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = cardColor, contentColor = MaterialTheme.colorScheme.onSurface, border = cardBorder, shadowElevation = 6.dp) {
                                       Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp)) {
                                           Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                               IconButton(onClick = { month = month.minusMonths(1) }) { Icon(Icons.Default.ArrowBack, contentDescription = tr("Предыдущий месяц")) }
