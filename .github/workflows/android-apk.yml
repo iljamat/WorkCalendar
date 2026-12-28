@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK # [publish-v1.2.1]
 
 on:
   workflow_dispatch:
