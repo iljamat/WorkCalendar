@@ -775,6 +775,9 @@ jobs:
               var showRateEditor by remember { mutableStateOf(false) }
               var showCurrencyPicker by remember { mutableStateOf(false) }
               var showOvertimeDetails by remember { mutableStateOf(false) }
+              var showEarningsStats by remember { mutableStateOf(false) }
+              var earningsPeriod by remember { mutableStateOf("month") }
+              var earningsAnchor by remember { mutableStateOf(LocalDate.now()) }
               var showDayPanel by remember { mutableStateOf(false) }
               var showShiftBreakdown by remember { mutableStateOf(false) }
               var breakdownShift by remember { mutableStateOf<Shift?>(null) }
@@ -1099,7 +1102,7 @@ jobs:
                       Triple(Icons.Default.Schedule, tr("Часы"), "${animatedMinutes.toInt() / 60}:${(animatedMinutes.toInt() % 60).toString().padStart(2, '0')}"),
                       Triple(Icons.Default.Payments, tr("Заработок"), "$currencySymbol${"%.2f".format(Locale.US, animatedMoney)}")
                   ).forEach { (icon, label, value) ->
-                      Card(Modifier.weight(1f), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
+                      Card(Modifier.weight(1f).clickable { if (label == tr("Заработок")) { earningsPeriod = "month"; earningsAnchor = LocalDate.now(); showEarningsStats = true } }, shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder) {
                           Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                               Icon(icon, contentDescription = null, modifier = Modifier.size(30.dp))
                               Text(label, style = MaterialTheme.typography.bodyMedium)
@@ -1438,7 +1441,102 @@ jobs:
                            dismissButton = { TextButton(onClick = { deleteConfirmShift = null }) { Text(tr("Отмена")) } }
                        )
                    }
-                   if (showShiftBreakdown && breakdownShift != null) {
+                   if (showEarningsStats) {
+                      val periodStart = when (earningsPeriod) {
+                          "day" -> earningsAnchor
+                          "week" -> earningsAnchor.with(TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+                          "month" -> earningsAnchor.withDayOfMonth(1)
+                          else -> earningsAnchor.withDayOfYear(1)
+                      }
+                      val periodEnd = when (earningsPeriod) {
+                          "day" -> periodStart
+                          "week" -> periodStart.plusDays(6)
+                          "month" -> periodStart.plusMonths(1).minusDays(1)
+                          else -> periodStart.plusYears(1).minusDays(1)
+                      }
+                      val periodShifts = shifts.filter { shift ->
+                          val date = runCatching { LocalDate.parse(shift.date) }.getOrNull()
+                          date != null && !date.isBefore(periodStart) && !date.isAfter(periodEnd)
+                      }.sortedByDescending { it.date }
+                      val totalMinutes = periodShifts.sumOf { it.paidMinutes() }
+                      val totalEarnings = periodShifts.sumOf { it.earnings() }
+                      val average = if (periodShifts.isEmpty()) 0.0 else totalEarnings / periodShifts.size
+                      AlertDialog(
+                          onDismissRequest = { showEarningsStats = false },
+                          shape = RoundedCornerShape(28.dp),
+                          containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE),
+                          title = {
+                              Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                  Text(tr("Статистика заработка"), fontWeight = FontWeight.Bold)
+                                  IconButton(onClick = { showEarningsStats = false }) { Icon(Icons.Default.Close, contentDescription = tr("Закрыть")) }
+                              }
+                          },
+                          text = {
+                              Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                      listOf("day" to "День", "week" to "Неделя", "month" to "Месяц", "year" to "Год").forEach { (key, label) ->
+                                          val selectedPeriod = earningsPeriod == key
+                                          TextButton(onClick = { earningsPeriod = key }) {
+                                              Text(tr(label), color = if (selectedPeriod) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = if (selectedPeriod) FontWeight.Bold else FontWeight.Normal)
+                                          }
+                                      }
+                                  }
+                                  Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                      IconButton(onClick = { earningsAnchor = when (earningsPeriod) { "day" -> earningsAnchor.minusDays(1); "week" -> earningsAnchor.minusWeeks(1); "month" -> earningsAnchor.minusMonths(1); else -> earningsAnchor.minusYears(1) } }) { Icon(Icons.Default.ArrowBack, contentDescription = null) }
+                                      Text(
+                                          when (earningsPeriod) {
+                                              "day" -> earningsAnchor.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag(LocalAppLanguage.current)))
+                                              "week" -> "${periodStart.format(DateTimeFormatter.ofPattern("d MMM", Locale.forLanguageTag(LocalAppLanguage.current)))} – ${periodEnd.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag(LocalAppLanguage.current)))}"
+                                              "month" -> earningsAnchor.format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale.forLanguageTag(LocalAppLanguage.current)))
+                                              else -> earningsAnchor.year.toString()
+                                          },
+                                          fontWeight = FontWeight.SemiBold,
+                                          textAlign = TextAlign.Center,
+                                          modifier = Modifier.weight(1f)
+                                      )
+                                      IconButton(onClick = { earningsAnchor = when (earningsPeriod) { "day" -> earningsAnchor.plusDays(1); "week" -> earningsAnchor.plusWeeks(1); "month" -> earningsAnchor.plusMonths(1); else -> earningsAnchor.plusYears(1) } }) { Icon(Icons.Default.ArrowForward, contentDescription = null) }
+                                  }
+                                  Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)), shape = RoundedCornerShape(22.dp)) {
+                                      Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                          Text(tr("Общий заработок"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+                                          Text("$currencySymbol${"%.2f".format(Locale.US, totalEarnings)}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                      }
+                                  }
+                                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                      Column(Modifier.weight(1f)) {
+                                          Text(tr("Отработано"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                                          Text("${totalMinutes / 60} ч ${totalMinutes % 60} мин", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                      }
+                                      Column(Modifier.weight(1f)) {
+                                          Text(tr("Смены"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                                          Text(periodShifts.size.toString(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                      }
+                                      Column(Modifier.weight(1f)) {
+                                          Text(tr("Среднее за смену"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                                          Text("$currencySymbol${"%.2f".format(Locale.US, average)}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                      }
+                                  }
+                                  HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                                  Text(tr("Смены за период"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                  if (periodShifts.isEmpty()) {
+                                      Text(tr("Нет смен"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                  } else {
+                                      periodShifts.forEach { shift ->
+                                          Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                              Column(Modifier.weight(1f)) {
+                                                  Text("${LocalDate.parse(shift.date).format(DateTimeFormatter.ofPattern("d MMM", Locale.forLanguageTag(LocalAppLanguage.current)))} · ${shift.start}–${shift.end}", fontWeight = FontWeight.SemiBold)
+                                                  Text("${shift.paidMinutes() / 60} ч ${shift.paidMinutes() % 60} мин · ×${shift.multiplier}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                              }
+                                              Text("$currencySymbol${"%.2f".format(Locale.US, shift.earnings())}", fontWeight = FontWeight.Bold)
+                                          }
+                                      }
+                                  }
+                              }
+                          },
+                          confirmButton = { TextButton(onClick = { showEarningsStats = false }) { Text(tr("Закрыть")) } }
+                      )
+                  }
+                  if (showShiftBreakdown && breakdownShift != null) {
                       val item = breakdownShift!!
                       val startMinutes = item.start.split(":").let { (it.getOrNull(0)?.toIntOrNull() ?: 0) * 60 + (it.getOrNull(1)?.toIntOrNull() ?: 0) }
                       val endMinutes = item.end.split(":").let { (it.getOrNull(0)?.toIntOrNull() ?: 0) * 60 + (it.getOrNull(1)?.toIntOrNull() ?: 0) }
