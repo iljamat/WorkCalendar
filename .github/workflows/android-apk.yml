@@ -1880,7 +1880,7 @@ jobs:
           echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Validate approved release inputs
-        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[publish-v1.2.1]')) }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true }}
         env:
           RELEASE_VERSION: ${{ inputs.release_version || 'v1.2.1' }}
           RELEASE_NOTES: ${{ inputs.release_notes || 'Журнал изменений и колокольчик уведомлений. Индикатор доступного обновления. Проверка обновлений перенесена в окно колокольчика. Сохранена безопасная установка с проверкой SHA-256.' }}
