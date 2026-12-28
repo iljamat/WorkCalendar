@@ -252,6 +252,7 @@ jobs:
           import androidx.compose.material3.Tab
           import androidx.compose.material3.TabRow
           import androidx.datastore.preferences.core.doublePreferencesKey
+          import androidx.datastore.preferences.core.intPreferencesKey
           import java.time.LocalTime
           import androidx.compose.ui.unit.dp
           import androidx.datastore.preferences.core.edit
@@ -612,8 +613,22 @@ jobs:
           @Composable
           private fun SettingsRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, value: String, dark: Boolean, onClick: () -> Unit) {
               val shape = RoundedCornerShape(20.dp)
-              Surface(Modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(if (dark) listOf(Color(0x773D789F), Color(0x55214B70), Color(0x663B78A0)) else listOf(Color(0xD9EAF7FF), Color(0xC8D6EAFA))), shape).clickable(onClick = onClick), shape = shape, color = Color.Transparent, border = BorderStroke(1.dp, if (dark) Brush.linearGradient(listOf(Color(0xFF8BE8FF), Color(0xAA35CFFF), Color(0x88268DFF))) else Brush.linearGradient(listOf(Color.White, Color(0x8879CFFF)))) {
-                  Row(Modifier.padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+              val glassFill = Brush.linearGradient(
+                  if (dark) listOf(Color(0x773D789F), Color(0x55214B70), Color(0x663B78A0))
+                  else listOf(Color(0xD9EAF7FF), Color(0xC8D6EAFA))
+              )
+              val glassEdge = if (dark) Color(0xAA59D8FF) else Color(0xCCFFFFFF)
+              Surface(
+                  modifier = Modifier.fillMaxWidth().clip(shape).background(glassFill, shape).clickable(onClick = onClick),
+                  shape = shape,
+                  color = Color.Transparent,
+                  border = BorderStroke(1.dp, glassEdge)
+              ) {
+                  Row(
+                      Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.spacedBy(12.dp)
+                  ) {
                       Icon(icon, contentDescription = null)
                       Text(title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                       Text(value, style = MaterialTheme.typography.bodyMedium)
