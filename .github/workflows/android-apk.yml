@@ -900,8 +900,8 @@ jobs:
                   darkColorScheme(
                       primary = Color(0xFF168BFF), onPrimary = Color.White, secondary = Color(0xFF38D9F5), secondaryContainer = Color(0xFF07517C), onSecondary = Color.White, onSecondaryContainer = Color.White, onSurfaceVariant = Color(0xFFB7D7EF), outline = Color(0xAA65D9FF),
                       background = Color(0xFF021321),
-                      surface = Color(0x881B4568),
-                      surfaceVariant = Color(0x78305E82),
+                      surface = Color(0x661B4568),
+                      surfaceVariant = Color(0x60305E82),
                       onSurface = Color(0xFFF4FAFF)
                   )
               } else {
@@ -942,20 +942,24 @@ jobs:
                   Scaffold(
                       modifier = Modifier.fillMaxSize().background(
                           Brush.linearGradient(
-                              if (dark) listOf(Color(0xFF010E1A), Color(0xFF031A2D), Color(0xFF062B43))
+                              if (dark) listOf(Color(0xFF010B17), Color(0xFF02182A), Color(0xFF04253B))
                               else listOf(Color(0xFFEAF5FF), Color(0xFFD8EBFF), Color(0xFFC6E1FA))
                           )
                       ).drawWithContent {
                   val w = size.width; val h = size.height
-                  listOf(0.48f to 0.22f, 0.66f to 0.18f, 0.82f to 0.12f).forEach { (y, a) ->
+                  listOf(0.40f to 0.34f, 0.60f to 0.27f, 0.78f to 0.20f).forEach { (y, a) ->
                       val wave = androidx.compose.ui.graphics.Path().apply {
-                          moveTo(0f, h * y); cubicTo(w * 0.35f, h * (y + 0.12f), w * 0.6f, h * (y - 0.16f), w, h * (y - 0.1f))
+                          moveTo(0f, h * y)
+                          cubicTo(w * 0.22f, h * (y + 0.20f), w * 0.48f, h * (y - 0.22f), w * 0.72f, h * (y - 0.06f))
+                          cubicTo(w * 0.86f, h * (y + 0.04f), w * 0.94f, h * (y - 0.18f), w, h * (y - 0.12f))
                           lineTo(w, h); lineTo(0f, h); close()
                       }
-                      drawPath(wave, Brush.verticalGradient(listOf(Color(0xFF00D9FF).copy(alpha = a * 0.92f), Color(0xFF168BFF).copy(alpha = a * 0.42f), Color.Transparent)))
+                      drawPath(wave, Brush.verticalGradient(listOf(Color(0xFF00D9FF).copy(alpha = a), Color(0xFF168BFF).copy(alpha = a * 0.62f), Color.Transparent)))
                   }
                   val glowCenter = androidx.compose.ui.geometry.Offset(w * 0.88f, h * 0.16f)
-                  drawCircle(Brush.radialGradient(listOf(Color(0xFF00D9FF).copy(alpha = 0.24f), Color(0xFF168BFF).copy(alpha = 0.10f), Color.Transparent), center = glowCenter, radius = w * 0.72f), radius = w * 0.72f, center = glowCenter)
+                  drawCircle(Brush.radialGradient(listOf(Color(0xFF00D9FF).copy(alpha = 0.34f), Color(0xFF168BFF).copy(alpha = 0.16f), Color.Transparent), center = glowCenter, radius = w * 0.78f), radius = w * 0.78f, center = glowCenter)
+                  val lowerGlow = androidx.compose.ui.geometry.Offset(w * 0.08f, h * 0.76f)
+                  drawCircle(Brush.radialGradient(listOf(Color(0xFF00CFFF).copy(alpha = 0.22f), Color(0xFF168BFF).copy(alpha = 0.10f), Color.Transparent), center = lowerGlow, radius = w * 0.82f), radius = w * 0.82f, center = lowerGlow)
                   drawContent()
               },
                       containerColor = Color.Transparent,
@@ -1038,8 +1042,8 @@ jobs:
                               val animatedMinutes by androidx.compose.animation.core.animateFloatAsState(minutes.toFloat(), animationSpec = tween(650), label = "hoursCounter")
                               val animatedMoney by androidx.compose.animation.core.animateFloatAsState(money.toFloat(), animationSpec = tween(700), label = "moneyCounter")
                               val animatedProgress by androidx.compose.animation.core.animateFloatAsState(monthProgress, animationSpec = tween(800), label = "monthProgress")
-                              val cardColor = if (dark) Color(0x66305E82) else themed(Color(0xD9E7F4FF), 0.10f)
-                              val cardBorder = BorderStroke(1.25.dp, Brush.linearGradient(listOf(Color(0xFF8BE8FF), Color(0xDD35CFFF), Color(0xAA268DFF), Color(0x8879CFFF))))
+                              val cardColor = if (dark) Color(0x55265373) else themed(Color(0xD9E7F4FF), 0.10f)
+                              val cardBorder = BorderStroke(1.35.dp, Brush.linearGradient(listOf(Color(0xFF9AF0FF), Color(0xEE35CFFF), Color(0xCC168BFF), Color(0x9979CFFF))))
                               Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).verticalScroll(rememberScrollState()).pointerInput(tab) {
                                   var drag = 0f
                                   detectHorizontalDragGestures(onHorizontalDrag = { _, amount -> drag += amount }, onDragEnd = { if (kotlin.math.abs(drag) > 65f) tab = (tab + if (drag < 0) 1 else -1).coerceIn(0, 2); drag = 0f })
@@ -1071,8 +1075,8 @@ jobs:
                   val shownShift = todayShift
                   val shiftMinutes = shownShift?.paidMinutes() ?: 0
                   val shiftEarnings = shownShift?.earnings() ?: 0.0
-                  Card(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(280)), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)) {
-                      Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                  Card(Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(280)), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = cardColor), border = cardBorder, elevation = CardDefaults.cardElevation(defaultElevation = 9.dp)) {
+                      Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
                           Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                               Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = Color(0xFF8BE8FF), modifier = Modifier.size(22.dp))
                               Text(tr("Сегодняшняя смена"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -1089,13 +1093,18 @@ jobs:
                                   Button(onClick = { showFinishShiftConfirm = true }, modifier = Modifier.weight(1f).height(42.dp), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD94C4C))) { Text(tr("Завершить")) }
                               }
                           } else if (shownShift != null) {
-                              Text("${shownShift.start} – ${shownShift.end}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                              Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                                  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                      Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                      Text("${shiftMinutes / 60} ${tr("ч")} ${shiftMinutes % 60} ${tr("мин")}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                                  }
-                                  Text("$currencySymbol${"%.2f".format(Locale.US, shiftEarnings)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                              Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                  Text("${shownShift.start} – ${shownShift.end}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                  Icon(Icons.Default.ArrowForward, contentDescription = null, tint = Color(0xFF8BE8FF), modifier = Modifier.size(24.dp))
+                              }
+                              Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                  Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                  Text("${shiftMinutes / 60} ${tr("ч")} ${shiftMinutes % 60} ${tr("мин")}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                              }
+                              HorizontalDivider(color = Color(0x668BE8FF), thickness = 1.dp)
+                              Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                  Icon(Icons.Default.Payments, contentDescription = null, tint = Color(0xFF8BE8FF), modifier = Modifier.size(22.dp))
+                                  Text("$currencySymbol${"%.2f".format(Locale.US, shiftEarnings)}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                               }
                           } else {
                               Text(tr("Запусти таймер в начале рабочего дня — время и ставка сохранятся автоматически."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
