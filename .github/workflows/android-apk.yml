@@ -676,11 +676,15 @@ jobs:
                       .onSizeChanged { itemHeight = it.height.toFloat() }
                       .zIndex(if (dragging) 1f else 0f)
                       .offset { androidx.compose.ui.unit.IntOffset(0, dragOffset.toInt()) }
-                      .graphicsLayer {
-                           scaleX = scale
-                           scaleY = scale
-                           shadowElevation = lift
-                       }
+                      .then(
+                          if (dragging) {
+                              Modifier.graphicsLayer {
+                                  scaleX = scale
+                                  scaleY = scale
+                                  shadowElevation = lift
+                              }
+                          } else Modifier
+                      )
                       .pointerInput(id) {
                           detectDragGesturesAfterLongPress(
                               onDragStart = {
