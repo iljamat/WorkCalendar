@@ -86,7 +86,7 @@ jobs:
                   minSdk = 26
                   targetSdk = 35
                   versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 23)
-                  versionName = System.getenv("APP_VERSION_NAME") ?: "v1.1.2"
+                  versionName = System.getenv("APP_VERSION_NAME") ?: "1.2.0"
               }
 
               signingConfigs {
@@ -278,6 +278,11 @@ jobs:
           }
           private val appTranslations = mapOf(
               "Доступно обновление" to mapOf("lv" to "Pieejams atjauninājums", "en" to "Update available"),
+              "История обновлений" to mapOf("lv" to "Atjauninājumu vēsture", "en" to "Update history"),
+              "Обновление интерфейса Hybrid Glass V6" to mapOf("lv" to "Hybrid Glass V6 saskarnes atjauninājums", "en" to "Hybrid Glass V6 interface update"),
+              "Исправлены артефакты на главной и в календаре" to mapOf("lv" to "Novērsti vizuālie artefakti sākuma ekrānā un kalendārā", "en" to "Fixed visual artifacts on Home and Calendar"),
+              "Улучшена отрисовка стеклянных карточек" to mapOf("lv" to "Uzlabota stikla karšu attēlošana", "en" to "Improved glass card rendering"),
+              "Обновлён механизм проверки официальных обновлений" to mapOf("lv" to "Atjaunināta oficiālo atjauninājumu pārbaude", "en" to "Updated official release checking"),
               "Обновление опубликовано разработчиком и готово к установке." to mapOf("lv" to "Izstrādātājs ir publicējis atjauninājumu, un tas ir gatavs instalēšanai.", "en" to "The developer has published an update and it is ready to install."),
               "Скачать обновление" to mapOf("lv" to "Lejupielādēt atjauninājumu", "en" to "Download update"),
               "Позже" to mapOf("lv" to "Vēlāk", "en" to "Later"),
@@ -750,6 +755,7 @@ jobs:
               var showLanguagePicker by remember { mutableStateOf(false) }
               var versionTapCount by remember { mutableIntStateOf(0) }
               var showDeveloperMenu by remember { mutableStateOf(false) }
+              var showReleaseNotes by remember { mutableStateOf(false) }
               val themeKey = stringPreferencesKey("app_theme")
               val currencyKey = stringPreferencesKey("currency")
               val accentColorKey = stringPreferencesKey("accent_color")
@@ -1055,7 +1061,12 @@ jobs:
                                   Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFF168BFF), border = BorderStroke(1.dp, Color(0xFF8BE8FF))) { Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.padding(10.dp).size(26.dp), tint = Color.White) }
                                   Text("WorkCalendar", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                       Spacer(Modifier.weight(1f))
-                                      Icon(Icons.Default.Notifications, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(23.dp))
+                                      Box(Modifier.size(36.dp).clickable { showReleaseNotes = true }, contentAlignment = Alignment.Center) {
+                                          Icon(Icons.Default.Notifications, contentDescription = tr("История обновлений"), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(23.dp))
+                                          if (activity.availableUpdate != null) {
+                                              Box(Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 3.dp).size(8.dp).background(Color(0xFFFF5B62), RoundedCornerShape(50)))
+                                          }
+                                      }
                               }
                               homeOrder.forEach { cardId ->
                   key(cardId) {
@@ -1567,6 +1578,29 @@ jobs:
                           confirmButton = { TextButton(onClick = { showCurrencyPicker = false }) { Text(tr("Закрыть")) } }
                       )
                   }
+                  if (showReleaseNotes) {
+                      AlertDialog(
+                          onDismissRequest = { showReleaseNotes = false },
+                          shape = RoundedCornerShape(26.dp),
+                          containerColor = if (dark) Color(0xFF17263B) else Color(0xFFF8FAFE),
+                          title = { Text(tr("История обновлений")) },
+                          text = {
+                              Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                  Text("WorkCalendar 1.2.0", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                  Text(tr("Обновление интерфейса Hybrid Glass V6"))
+                                  Text("• " + tr("Исправлены артефакты на главной и в календаре"))
+                                  Text("• " + tr("Улучшена отрисовка стеклянных карточек"))
+                                  Text("• " + tr("Обновлён механизм проверки официальных обновлений"))
+                                  activity.availableUpdate?.let { update ->
+                                      HorizontalDivider()
+                                      Text(tr("Доступно обновление") + ": ${update.version}", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                                      Text(update.notes)
+                                  }
+                              }
+                          },
+                          confirmButton = { TextButton(onClick = { showReleaseNotes = false }) { Text(tr("Закрыть")) } }
+                      )
+                  }
                   activity.availableUpdate?.let { update ->
                       AlertDialog(
                           onDismissRequest = { activity.dismissUpdate(update) },
@@ -1902,7 +1936,7 @@ jobs:
 
       - name: Build debug APK
         env:
-          APP_VERSION_NAME: ${{ inputs.release_version || 'v1.1.2' }}
+          APP_VERSION_NAME: ${{ inputs.release_version || '1.2.0' }}
         run: ./gradle-8.9/bin/gradle --no-daemon assembleDebug
 
       - name: Upload APK
