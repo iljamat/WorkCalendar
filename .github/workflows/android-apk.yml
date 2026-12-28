@@ -173,7 +173,7 @@ jobs:
 
           cat > app/src/main/java/com/iljamat/workcalendar/MainActivity.kt <<'KOTLIN'
           package com.iljamat.workcalendar
-
+          
           import android.os.Bundle
           import android.content.Intent
           import android.net.Uri
@@ -230,6 +230,7 @@ jobs:
           import androidx.compose.material.icons.filled.CalendarMonth
           import androidx.compose.material.icons.filled.Home
           import androidx.compose.material.icons.filled.PlayArrow
+          import androidx.compose.material.icons.filled.Notifications
           import androidx.compose.ui.draw.drawWithContent
           import androidx.compose.material.icons.filled.Language
           import androidx.compose.material.icons.filled.Euro
@@ -265,7 +266,7 @@ jobs:
           import java.time.temporal.TemporalAdjusters
           import java.time.format.DateTimeFormatter
           import java.util.Locale
-
+          
           private val ComponentActivity.store by preferencesDataStore(name = "work_calendar")
           data class CloudUpdate(val version: String, val versionCode: Long, val notes: String, val apkUrl: String, val sha256: String)
           private data class ActiveShift(val startMillis: Long, val date: String, val start: String, val breakStartMillis: Long, val breakTotalMillis: Long, val rate: Double)
@@ -302,6 +303,7 @@ jobs:
               "Настройки" to mapOf("lv" to "Iestatījumi", "en" to "Settings"),
               "Добро пожаловать!" to mapOf("lv" to "Laipni lūdzam!", "en" to "Welcome!"),
               "Рабочая смена" to mapOf("lv" to "Darba maiņa", "en" to "Work shift"),
+              "Сегодняшняя смена" to mapOf("lv" to "Šodienas maiņa", "en" to "Today shift"),
               "Перерыв" to mapOf("lv" to "Pārtraukums", "en" to "Break"),
               "Идёт работа" to mapOf("lv" to "Darbs turpinās", "en" to "Working"),
               "Готов к работе" to mapOf("lv" to "Gatavs darbam", "en" to "Ready to work"),
@@ -391,7 +393,7 @@ jobs:
               "Сохранить старые ставки в прошлых сменах" to mapOf("lv" to "Saglabāt iepriekšējās likmes vecajās maiņās", "en" to "Keep old rates for past shifts"),
               "Заменить ставку за последние 30 дней" to mapOf("lv" to "Aizstāt likmi pēdējām 30 dienām", "en" to "Replace rate for the last 30 days"),
               "Повторить начальную настройку" to mapOf("lv" to "Atkārtot sākotnējo iestatīšanu", "en" to "Restart setup"),
-
+          
               "Добро пожаловать, " to mapOf("lv" to "Laipni lūdzam, ", "en" to "Welcome, "),
               "Предыдущий месяц" to mapOf("lv" to "Iepriekšējais mēnesis", "en" to "Previous month"),
               "Следующий месяц" to mapOf("lv" to "Nākamais mēnesis", "en" to "Next month"),
@@ -414,7 +416,7 @@ jobs:
               "Норма" to mapOf("lv" to "Norma", "en" to "Target"),
               "за смену" to mapOf("lv" to "maiņā", "en" to "per shift"),
               "за неделю" to mapOf("lv" to "nedēļā", "en" to "per week"),
-
+          
               "смен" to mapOf("lv" to "maiņas", "en" to "shifts"),
               "отработано" to mapOf("lv" to "nostrādāts", "en" to "worked"),
               "ч" to mapOf("lv" to "st", "en" to "h"),
@@ -423,7 +425,7 @@ jobs:
               "Прошло" to mapOf("lv" to "Pagājuši", "en" to "Elapsed"),
               "календарного месяца" to mapOf("lv" to "mēneša", "en" to "of the month"),
               "Вторник" to mapOf("lv" to "Otrdiena", "en" to "Tuesday"),
-
+          
               "Евро (€)" to mapOf("lv" to "Eiro (€)", "en" to "Euro (€)"),
               "Доллар США ($)" to mapOf("lv" to "ASV dolārs ($)", "en" to "US dollar ($)"),
               "Фунт (£)" to mapOf("lv" to "Lielbritānijas mārciņa (£)", "en" to "Pound sterling (£)"),
@@ -447,15 +449,15 @@ jobs:
                   "ru" -> "ru"
                   else -> "en"
               }
-
+          
           private fun languageName(code: String): String = when (code) {
               "system" -> "Как в системе"
               "lv" -> "Latviešu"
               "en" -> "English"
               else -> "Русский"
           }
-
-
+          
+          
           private data class Shift(
               val date: String, val start: String, val end: String,
               val breakMinutes: Int, val rate: Double, val multiplier: Double
@@ -469,7 +471,7 @@ jobs:
               }
               fun earnings() = paidMinutes() / 60.0 * rate * multiplier
           }
-
+          
           private fun overtimeMinutesForMonth(shifts: List<Shift>, month: YearMonth, mode: String, dailyNormHours: Double, weeklyNormHours: Double): Int {
               val inMonth = shifts.filter { runCatching { YearMonth.from(LocalDate.parse(it.date)) == month }.getOrDefault(false) }
               if (mode == "shift") return inMonth.sumOf { (it.paidMinutes() - (dailyNormHours * 60).toInt()).coerceAtLeast(0) }
@@ -492,17 +494,17 @@ jobs:
               }
               return total
           }
-
+          
           class MainActivity : ComponentActivity() {
               var availableUpdate by mutableStateOf<CloudUpdate?>(null)
                   private set
-
+          
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   checkApprovedUpdate()
                   setContent { WorkCalendarApp(this) }
               }
-
+          
               private fun checkApprovedUpdate() {
                   lifecycleScope.launch {
                       val update = withContext(Dispatchers.IO) {
@@ -533,14 +535,14 @@ jobs:
                       if (update != null) availableUpdate = update
                   }
               }
-
+          
               fun dismissUpdate(update: CloudUpdate) {
                   availableUpdate = null
               }
-
+          
               var updateDownloadStatus by mutableStateOf<String?>(null)
                   private set
-
+          
               fun openUpdate(update: CloudUpdate) {
                   if (updateDownloadStatus != null) return
                   updateDownloadStatus = "Загрузка обновления…"
@@ -575,7 +577,7 @@ jobs:
                       launchInstaller(apk)
                   }
               }
-
+          
               private fun launchInstaller(apk: File) {
                   try {
                       if (android.os.Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
@@ -592,21 +594,21 @@ jobs:
                       updateDownloadStatus = "Не удалось открыть установщик Android."
                   }
               }
-
+          
               fun retryInstallDownloaded() {
                   val apk = File(cacheDir, "updates/workcalendar-update.apk")
                   if (apk.exists()) launchInstaller(apk) else updateDownloadStatus = null
               }
-
+          
               fun clearUpdateStatus() { updateDownloadStatus = null }
           }
-
+          
           private fun shiftColor(s: Shift) = when {
               s.multiplier > 1.0 -> Color(0xFFC06CF0)
               s.end < s.start -> Color(0xFF35B8FF)
               else -> Color(0xFF35D07F)
           }
-
+          
           @Composable
           private fun SettingsRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, value: String, dark: Boolean, onClick: () -> Unit) {
               Surface(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.2.dp, if (dark) Color(0xBB59D8FF) else Color.White.copy(alpha = 0.82f))) {
@@ -618,10 +620,10 @@ jobs:
                   }
               }
           }
-
+          
           private fun cardNavBorder(dark: Boolean) = BorderStroke(1.dp, if (dark) Color(0xAA55CFFF) else Color(0xFFD8E2F0))
-
-
+          
+          
           @Composable
           private fun ReorderableCard(
               id: String,
@@ -704,7 +706,7 @@ jobs:
                       }
               ) { content() }
           }
-
+          
           @OptIn(ExperimentalMaterial3Api::class)
           @Composable
           private fun WorkCalendarApp(activity: MainActivity) {
@@ -783,7 +785,7 @@ jobs:
                   settingsOrder = value
                   scope.launch { activity.store.edit { it[settingsOrderKey] = value.joinToString(",") } }
               }
-
+          
               LaunchedEffect(Unit) {
                   val prefs = activity.store.data.first()
                   hourlyRate = prefs[rateKey] ?: 12.0
@@ -799,9 +801,9 @@ jobs:
                   dailyNormHours = prefs[dailyNormKey] ?: 8.0
                   weeklyNormHours = prefs[weeklyNormKey] ?: 40.0
                   val homeLayoutVersion = prefs[homeLayoutVersionKey] ?: 0
-                  if (homeLayoutVersion < 2) {
+                  if (homeLayoutVersion < 3) {
                       homeOrder = defaultHomeOrder
-                      activity.store.edit { it[homeOrderKey] = defaultHomeOrder.joinToString(","); it[homeLayoutVersionKey] = 2 }
+                      activity.store.edit { it[homeOrderKey] = defaultHomeOrder.joinToString(","); it[homeLayoutVersionKey] = 3 }
                   } else {
                       homeOrder = normalizedOrder(prefs[homeOrderKey], defaultHomeOrder)
                   }
@@ -873,7 +875,7 @@ jobs:
                   save(updated)
                   scope.launch { activity.store.edit { it[rateKey] = value } }
               }
-
+          
               val currencySymbol = when (currency) {
                   "USD" -> "$"; "GBP" -> "£"; "PLN" -> "zł"; "SEK", "NOK", "DKK" -> "kr";
                   "CHF" -> "CHF"; "JPY" -> "¥"; "CAD" -> "C$"; "AUD" -> "A$"; "RUB" -> "₽"; else -> "€"
@@ -898,7 +900,7 @@ jobs:
                       onSurface = Color(0xFF18263A)
                   )
               }
-
+          
               CompositionLocalProvider(LocalAppLanguage provides resolvedLanguage(appLanguage)) {
               MaterialTheme(colorScheme = glassScheme) {
                   if (!dataLoaded) {
@@ -949,8 +951,8 @@ jobs:
                               contentAlignment = Alignment.Center
                           ) {
                               Surface(
-                                  modifier = Modifier.fillMaxWidth(0.90f).height(68.dp),
-                                  color = if (dark) Color(0xD90A2A45) else Color(0xE6EAF5FF),
+                                  modifier = Modifier.fillMaxWidth(0.88f).height(64.dp),
+                                  color = if (dark) Color(0xB80A2A45) else Color(0xE6EAF5FF),
                                   shape = RoundedCornerShape(50.dp),
                                   border = BorderStroke(1.2.dp, if (dark) Color(0xCC63DFFF) else Color(0xCCFFFFFF)),
                                   shadowElevation = 12.dp
@@ -964,7 +966,7 @@ jobs:
                                       )
                                       Box(
                                           Modifier.offset(x = indicatorOffset)
-                                              .size(width = itemWidth, height = 58.dp)
+                                              .size(width = itemWidth, height = 54.dp)
                                               .background(
                                                   Brush.linearGradient(listOf(Color(0xFF19C9FF), Color(0xFF168BFF), Color(0xFF0753A8))),
                                                   RoundedCornerShape(50.dp)
@@ -1020,7 +1022,7 @@ jobs:
                               val animatedMinutes by androidx.compose.animation.core.animateFloatAsState(minutes.toFloat(), animationSpec = tween(650), label = "hoursCounter")
                               val animatedMoney by androidx.compose.animation.core.animateFloatAsState(money.toFloat(), animationSpec = tween(700), label = "moneyCounter")
                               val animatedProgress by androidx.compose.animation.core.animateFloatAsState(monthProgress, animationSpec = tween(800), label = "monthProgress")
-                              val cardColor = if (dark) Color(0x88305E82) else themed(Color(0xD9E7F4FF), 0.10f)
+                              val cardColor = if (dark) Color(0x66305E82) else themed(Color(0xD9E7F4FF), 0.10f)
                               val cardBorder = BorderStroke(1.25.dp, Brush.linearGradient(listOf(Color(0xFF8BE8FF), Color(0xDD35CFFF), Color(0xAA268DFF), Color(0x8879CFFF))))
                               Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).verticalScroll(rememberScrollState()).pointerInput(tab) {
                                   var drag = 0f
@@ -1055,7 +1057,7 @@ jobs:
                       Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                           Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                               Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = Color(0xFF8BE8FF), modifier = Modifier.size(22.dp))
-                              Text(tr("Рабочая смена"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                              Text(tr("Сегодняшняя смена"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                               Text(if (current != null) if (isOnBreak) tr("Перерыв") else tr("Идёт работа") else if (todayShift != null) tr("Завершена") else tr("Готов к работе"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                           }
                           if (current != null) {
@@ -1140,7 +1142,7 @@ jobs:
                                    Spacer(Modifier.height(136.dp))
                                }
                            } else if (page == 1) {
-                              val cardColor = if (dark) Color(0x88305E82) else themed(Color(0xBFEAF5FF), 0.14f)
+                              val cardColor = if (dark) Color(0x66305E82) else themed(Color(0xBFEAF5FF), 0.14f)
                               val cardBorder = BorderStroke(1.25.dp, Brush.linearGradient(listOf(Color(0xFF8BE8FF), Color(0xDD35CFFF), Color(0xAA268DFF))))
                               Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp).verticalScroll(rememberScrollState())
                                   .pointerInput(month) {
@@ -1399,15 +1401,15 @@ jobs:
                                       color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                   )
                                   Spacer(Modifier.height(110.dp))
-
+          
                               }
-
+          
                           }
                           }
                       }
                       }
                   }
-
+          
                   if (showLanguagePicker) {
                       LanguagePickerDialog(appLanguage, dark, { code ->
                           appLanguage = code
@@ -1599,7 +1601,7 @@ jobs:
               }
               }
           }
-
+          
           @Composable
           private fun LanguagePickerDialog(selected: String, dark: Boolean, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
               AlertDialog(
@@ -1620,7 +1622,7 @@ jobs:
                   confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Закрыть")) } }
               )
           }
-
+          
           @Composable
           private fun OnboardingWizard(
               initialLanguage: String,
@@ -1700,7 +1702,7 @@ jobs:
                   }
                   }
               }
-
+          
           @Composable
           private fun TimeInput(label: String, value: String, onValueChange: (String) -> Unit) {
               val parts = value.split(":")
@@ -1739,7 +1741,7 @@ jobs:
                   }
               }
           }
-
+          
           @Composable
           private fun ShiftDialog(
               date: LocalDate, initial: Shift?, defaultRate: Double, onDismiss: () -> Unit,
@@ -1794,7 +1796,7 @@ jobs:
                   }
               )
           }
-
+          
           @Composable
           private fun RateDialog(
               currentRate: Double, onDismiss: () -> Unit, onSave: (Double, Boolean) -> Unit
