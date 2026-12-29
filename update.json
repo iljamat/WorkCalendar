@@ -1,9 +1,9 @@
 {
   "enabled": true,
-  "version": "v1.2.1",
-  "versionCode": 121,
-  "notes": "Журнал изменений и колокольчик уведомлений. Индикатор доступного обновления. Проверка обновлений перенесена в окно колокольчика. Сохранена безопасная установка с проверкой SHA-256.",
-  "apkUrl": "https://github.com/iljamat/WorkCalendar/releases/download/workcalendar-v1.2.1/app-debug.apk",
-  "sha256": "0af119242eba4b592e4534e37b69853ec10bcd96afd276703be81d19e3abe8c4",
-  "publishedAt": "2026-12-28T13:07:13Z"
+  "version": "v1.3.0",
+  "versionCode": 126,
+  "notes": "Добавлена интерактивная статистика заработка за день, неделю, месяц и год. Просмотр отработанных часов, количества смен, среднего заработка и списка смен за выбранный период.",
+  "apkUrl": "https://github.com/iljamat/WorkCalendar/releases/download/workcalendar-v1.3.0/app-debug.apk",
+  "sha256": "a8ff6cb9391c98d1cd9570b5765dc40aa0fa0567b0ee8a89b4e25534ded4309a",
+  "publishedAt": "2026-12-29T06:39:03Z"
 }
