@@ -1,4 +1,4 @@
-name: Build Android APK # [publish-v1.3.0]
+name: Build Android APK # [publish-v1.3.0] — approved cloud release
 
 on:
   workflow_dispatch:
