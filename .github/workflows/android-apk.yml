@@ -256,6 +256,7 @@ jobs:
           import java.time.LocalTime
           import androidx.compose.ui.unit.dp
           import androidx.compose.ui.unit.sp
+          import androidx.compose.ui.platform.LocalConfiguration
           import androidx.datastore.preferences.core.edit
           import androidx.datastore.preferences.core.stringPreferencesKey
           import androidx.datastore.preferences.preferencesDataStore
@@ -740,6 +741,10 @@ jobs:
           @OptIn(ExperimentalMaterial3Api::class)
           @Composable
           private fun WorkCalendarApp(activity: MainActivity) {
+              val configuration = LocalConfiguration.current
+              val screenWidthDp = configuration.screenWidthDp
+              val systemFontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+              val compactLayout = screenWidthDp < 360 || systemFontScale >= 1.25f
               val scope = rememberCoroutineScope()
               val key = stringPreferencesKey("shifts")
               val rateKey = doublePreferencesKey("hourly_rate")
@@ -971,11 +976,11 @@ jobs:
                           Box(
                               Modifier.fillMaxWidth()
                                   .navigationBarsPadding()
-                                  .padding(horizontal = 28.dp, vertical = 12.dp),
+                                  .padding(horizontal = if (screenWidthDp < 360) 12.dp else 28.dp, vertical = if (compactLayout) 6.dp else 12.dp),
                               contentAlignment = Alignment.Center
                           ) {
                               Surface(
-                                  modifier = Modifier.fillMaxWidth(0.90f).height(76.dp),
+                                  modifier = Modifier.fillMaxWidth(if (screenWidthDp < 360) 0.98f else 0.90f).height(if (compactLayout) 68.dp else 76.dp),
                                   color = themed(Color(0xE6DCEBFF), 0.08f),
                                   shape = RoundedCornerShape(50.dp),
                                   border = BorderStroke(1.dp, if (dark) Color.White.copy(alpha = 0.34f) else Color.White.copy(alpha = 0.86f)),
@@ -990,7 +995,7 @@ jobs:
                                       )
                                       Box(
                                           Modifier.offset(x = indicatorOffset)
-                                              .size(width = itemWidth, height = 66.dp)
+                                              .size(width = itemWidth, height = if (compactLayout) 58.dp else 66.dp)
                                               .background(
                                                   Brush.linearGradient(listOf(themed(Color(0xFF65C8FF), 0.30f), accentColor, themed(Color(0xFF1558C8), 0.22f))),
                                                   RoundedCornerShape(50.dp)
@@ -1007,7 +1012,7 @@ jobs:
                                               ) {
                                                   Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                                       val tint = if (tab == index) Color.White else Color(0xFF14284A)
-                                                      Icon(icon, contentDescription = null, modifier = Modifier.size(26.dp), tint = tint)
+                                                      Icon(icon, contentDescription = null, modifier = Modifier.size(if (compactLayout) 22.dp else 26.dp), tint = tint)
                                                       Text(listOf(tr("Главная"), tr("Календарь"), tr("Настройки"))[index], color = tint, style = MaterialTheme.typography.labelSmall, maxLines = 1)
                                                   }
                                               }
@@ -1831,9 +1836,12 @@ jobs:
           @Composable
           private fun TimeInput(label: String, value: String, onValueChange: (String) -> Unit) {
               val parts = value.split(":")
+              val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+              val inputWidth = if (fontScale >= 1.25f) 60.dp else 56.dp
+              val groupWidth = if (fontScale >= 1.25f) 144.dp else 136.dp
               var hour by remember(value) { mutableStateOf(parts.getOrNull(0)?.take(2) ?: "") }
               var minute by remember(value) { mutableStateOf(parts.getOrNull(1)?.take(2) ?: "") }
-              Column(Modifier.width(136.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+              Column(Modifier.width(groupWidth), horizontalAlignment = Alignment.CenterHorizontally) {
                   Text(label, style = MaterialTheme.typography.labelMedium)
                   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                       OutlinedTextField(
@@ -1842,7 +1850,7 @@ jobs:
                               hour = input.filter(Char::isDigit).take(2)
                               onValueChange("$hour:$minute")
                           },
-                          modifier = Modifier.width(56.dp).height(48.dp), shape = RoundedCornerShape(12.dp), singleLine = true,
+                          modifier = Modifier.width(inputWidth).heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp), singleLine = true,
                           textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, textAlign = TextAlign.Center), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), placeholder = { Text(tr("ЧЧ"), textAlign = TextAlign.Center) }
                       )
                       Text(":", fontWeight = FontWeight.Bold)
@@ -1852,7 +1860,7 @@ jobs:
                               minute = input.filter(Char::isDigit).take(2)
                               onValueChange("$hour:$minute")
                           },
-                          modifier = Modifier.width(56.dp).height(48.dp), shape = RoundedCornerShape(12.dp), singleLine = true,
+                          modifier = Modifier.width(inputWidth).heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp), singleLine = true,
                           textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, textAlign = TextAlign.Center), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), placeholder = { Text(tr("ММ"), textAlign = TextAlign.Center) }
                       )
                   }
@@ -1887,9 +1895,18 @@ jobs:
                   text = {
                       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                           Text(date.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")))
-                          Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {
-                              TimeInput(tr("Начало"), start) { start = it }
-                              TimeInput(tr("Окончание"), end) { end = it }
+                          BoxWithConstraints(Modifier.fillMaxWidth()) {
+                              if (maxWidth < 320.dp) {
+                                  Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                      TimeInput(tr("Начало"), start) { start = it }
+                                      TimeInput(tr("Окончание"), end) { end = it }
+                                  }
+                              } else {
+                                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {
+                                      TimeInput(tr("Начало"), start) { start = it }
+                                      TimeInput(tr("Окончание"), end) { end = it }
+                                  }
+                              }
                           }
                           OutlinedTextField(pause, { pause = it.filter(Char::isDigit).take(3) },
                               label = { Text(tr("Перерыв, минут")) }, singleLine = true)
