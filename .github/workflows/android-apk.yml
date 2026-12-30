@@ -17,7 +17,7 @@ on:
         required: false
         type: string
   push:
-    branches: [main, test/v1.3.0-release-candidate, feature/v1.3.0-earnings-statistics]
+    branches: [main, test/v1.3.0-release-candidate, feature/v1.3.0-earnings-statistics, fix/time-input-layout-and-break-default]
     paths:
       - '.github/workflows/android-apk.yml'
 
