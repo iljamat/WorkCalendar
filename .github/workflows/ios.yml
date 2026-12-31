@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 60
     defaults:
       run:
@@ -32,6 +32,7 @@ jobs:
           if [[ $(uname -m) == arm64 ]]; then target=IosSimulatorArm64; else target=IosX64; fi
           echo "TARGET=$target" >> "$GITHUB_ENV"
       - name: Compile calendar and run tests
+        id: tests
         run: |
           task=$(echo "$TARGET" | sed 's/^I/i/')
           gradle "${task}Test" --console=plain
@@ -54,19 +55,19 @@ jobs:
           xcrun simctl io "$id" screenshot launch.png
           xcrun simctl spawn "$id" launchctl list | grep 'com.iljamat.workcalendar' | grep -E '^[0-9]+'
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.tests.outcome == 'success'
         with:
           name: Simulator-check
           path: |
             ios/launch.png
             ios/build/test-results
       - name: Build unsigned iPhone app
-        if: success() || failure()
+        if: success() || (failure() && steps.tests.outcome == 'success')
         run: |
           xcodebuild -project WorkCalendar.xcodeproj -scheme WorkCalendar -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath device CODE_SIGNING_ALLOWED=NO build
           ditto -c -k --keepParent device/Build/Products/Debug-iphoneos/WorkCalendar.app WorkCalendar-iPhone-unsigned.zip
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.tests.outcome == 'success'
         with:
           name: WorkCalendar-iPhone-unsigned
           path: ios/WorkCalendar-iPhone-unsigned.zip

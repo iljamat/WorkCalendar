@@ -74,9 +74,17 @@ import androidx.compose.ui.window.ComposeUIViewController
 import platform.Foundation.*
 import platform.UIKit.UIViewController
 
-fun mainController(checkUpdates: () -> Unit): UIViewController = ComposeUIViewController {
+interface StoreLookup {
+    fun check(manual: Boolean, status: StoreStatus, language: String)
+}
+
+class StoreStatus {
+    var available by mutableStateOf(false)
+}
+
+fun mainController(storeLookup: StoreLookup): UIViewController = ComposeUIViewController {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        WorkCalendarApp(remember { Phone(checkUpdates) }, maxWidth.value.toInt())
+        WorkCalendarApp(remember { Phone(storeLookup) }, maxWidth.value.toInt())
     }
 }
 
@@ -530,6 +538,7 @@ private fun WorkCalendarApp(activity: Phone, screenWidthDp: Int) {
         val raw = prefs[key] ?: "[]"
         shifts = Json.decodeFromString<List<Shift>>(raw)
         dataLoaded = true
+        activity.lookup.check(false, activity.status, resolvedLanguage(appLanguage))
     }
     fun persistActiveShift(value: ActiveShift?) {
         activeShift = value
@@ -738,6 +747,7 @@ private fun WorkCalendarApp(activity: Phone, screenWidthDp: Int) {
                             Spacer(Modifier.weight(1f))
                             Box(Modifier.size(38.dp).clickable { showReleaseNotes = true }, contentAlignment = Alignment.Center) {
                                 Icon(Icons.Default.Notifications, contentDescription = tr("История обновлений"), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(23.dp))
+                                if (activity.status.available) Box(Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 3.dp).size(8.dp).background(Color(0xFFFF5B62), RoundedCornerShape(50)))
                             }
                     }
                     homeOrder.forEach { cardId ->
@@ -1322,7 +1332,7 @@ private fun WorkCalendarApp(activity: Phone, screenWidthDp: Int) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TextButton(onClick = { activity.checkForUpdates() }) {
+                        TextButton(onClick = { activity.lookup.check(true, activity.status, resolvedLanguage(appLanguage)) }) {
                             Text(tr("Проверить обновления"))
                         }
                         TextButton(onClick = { showReleaseNotes = false }) { Text(tr("Закрыть")) }

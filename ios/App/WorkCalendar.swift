@@ -10,9 +10,7 @@ struct WorkCalendar: App {
 
 struct CalendarHost: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {
-        CalendarKt.mainController {
-            Task { @MainActor in await checkStore() }
-        }
+        CalendarKt.mainController(storeLookup: AppleStore())
     }
     func updateUIViewController(_ controller: UIViewController, context: Context) {}
 }
@@ -26,9 +24,16 @@ private struct Lookup: Decodable {
     let results: [Entry]
 }
 
-@MainActor private func checkStore() async {
+final class AppleStore: NSObject, StoreLookup {
+    func check(manual: Bool, status: StoreStatus, language: String) {
+        Task { @MainActor in
+            await checkStore(manual: manual, status: status, language: language)
+        }
+    }
+}
+
+@MainActor private func checkStore(manual: Bool, status: StoreStatus, language: String) async {
     guard let id = Bundle.main.bundleIdentifier else { return }
-    let language = Locale.preferredLanguages.first?.prefix(2)
     func local(_ en: String, _ ru: String, _ lv: String) -> String {
         language == "ru" ? ru : language == "lv" ? lv : en
     }
@@ -51,7 +56,9 @@ private struct Lookup: Decodable {
         } else {
             message = local("Unavailable in this App Store", "Приложение пока недоступно в этом регионе App Store", "Šajā App Store reģionā lietotne nav pieejama")
         }
+        status.available = storeURL != nil
     } catch {}
+    guard manual else { return }
     guard var top = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
         .flatMap({ $0.windows }).first(where: { $0.isKeyWindow })?.rootViewController else { return }
     while let next = top.presentedViewController { top = next }

@@ -3,7 +3,8 @@ package com.iljamat.workcalendar
 import kotlinx.datetime.*
 import platform.Foundation.*
 
-internal class Phone(val checkForUpdates: () -> Unit) {
+internal class Phone(val lookup: StoreLookup) {
+    val status = StoreStatus()
     val store = Preferences()
 }
 

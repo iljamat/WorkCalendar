@@ -1,0 +1,12 @@
+.gradle/
+.kotlin/
+build/
+Generated/
+Frameworks/
+out/
+device/
+*.xcodeproj/
+App/Assets.xcassets/
+*.png
+*.zip
+.DS_Store
