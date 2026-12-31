@@ -1,0 +1,73 @@
+name: WorkCalendar iPhone
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/ios-workcalendar-128]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.12.1'
+      - name: Prepare Xcode project
+        run: |
+          if test -d /Applications/Xcode_16.4.app; then sudo xcode-select -s /Applications/Xcode_16.4.app; fi
+          xcodebuild -version
+          command -v xcodegen || brew install xcodegen
+          swift icon.swift
+          xcodegen generate
+          if [[ $(uname -m) == arm64 ]]; then target=IosSimulatorArm64; else target=IosX64; fi
+          echo "TARGET=$target" >> "$GITHUB_ENV"
+      - name: Compile calendar and run tests
+        run: |
+          task=$(echo "$TARGET" | sed 's/^I/i/')
+          gradle "${task}Test" --console=plain
+      - name: Build simulator app
+        run: |
+          xcodebuild -project WorkCalendar.xcodeproj -scheme WorkCalendar -configuration Debug -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=YES -derivedDataPath out CODE_SIGNING_ALLOWED=NO build
+          ditto -c -k --keepParent out/Build/Products/Debug-iphonesimulator/WorkCalendar.app WorkCalendar-Simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WorkCalendar-Simulator
+          path: ios/WorkCalendar-Simulator.zip
+          if-no-files-found: error
+      - name: Launch on iPhone simulator
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for devices in json.load(sys.stdin)["devices"].values() for d in devices if d["name"].startswith("iPhone")))')
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" out/Build/Products/Debug-iphonesimulator/WorkCalendar.app
+          xcrun simctl launch "$id" com.iljamat.workcalendar
+          sleep 10
+          xcrun simctl io "$id" screenshot launch.png
+          xcrun simctl spawn "$id" launchctl list | grep 'com.iljamat.workcalendar' | grep -E '^[0-9]+'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Simulator-check
+          path: |
+            ios/launch.png
+            ios/build/test-results
+      - name: Build unsigned iPhone app
+        if: success() || failure()
+        run: |
+          xcodebuild -project WorkCalendar.xcodeproj -scheme WorkCalendar -configuration Debug -destination 'generic/platform=iOS' -derivedDataPath device CODE_SIGNING_ALLOWED=NO build
+          ditto -c -k --keepParent device/Build/Products/Debug-iphoneos/WorkCalendar.app WorkCalendar-iPhone-unsigned.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WorkCalendar-iPhone-unsigned
+          path: ios/WorkCalendar-iPhone-unsigned.zip
+          if-no-files-found: error

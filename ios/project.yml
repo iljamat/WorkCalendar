@@ -1,0 +1,42 @@
+name: WorkCalendar
+targets:
+  WorkCalendar:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources: [App]
+    info:
+      path: Generated/Info.plist
+      properties:
+        UILaunchScreen: {}
+        CADisableMinimumFrameDurationOnPhone: true
+        CFBundleLocalizations: [en, ru, lv]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.iljamat.workcalendar
+        MARKETING_VERSION: 1.3.0
+        CURRENT_PROJECT_VERSION: 1
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.0"
+        FRAMEWORK_SEARCH_PATHS: "$(inherited) $(SRCROOT)/Frameworks/$(PLATFORM_NAME)"
+        OTHER_LDFLAGS: "$(inherited) -framework CalendarUI -lsqlite3 -lc++"
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    preBuildScripts:
+      - name: Build CalendarUI
+        basedOnDependencyAnalysis: false
+        script: |
+          set -eu
+          export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+          case "$PLATFORM_NAME:$ARCHS" in
+            iphoneos:*) target=IosArm64 ;;
+            iphonesimulator:x86_64) target=IosX64 ;;
+            *) target=IosSimulatorArm64 ;;
+          esac
+          gradle "link${CONFIGURATION}Framework${target}" --console=plain
+          dest="$SRCROOT/Frameworks/$PLATFORM_NAME"
+          mkdir -p "$dest"
+          folder=$(echo "$target" | sed 's/^I/i/')
+          mode=$(echo "$CONFIGURATION" | tr '[:upper:]' '[:lower:]')
+          ditto "$SRCROOT/build/bin/$folder/${mode}Framework/CalendarUI.framework" "$dest/CalendarUI.framework"

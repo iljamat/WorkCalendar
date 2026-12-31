@@ -1,0 +1,31 @@
+import AppKit
+import CoreGraphics
+let dir = "App/Assets.xcassets/AppIcon.appiconset"
+try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+let c = CGContext(data:nil,width:1024,height:1024,bitsPerComponent:8,bytesPerRow:0,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue)!
+let ink = CGColor(red:16/255.0,green:27/255.0,blue:45/255.0,alpha:1)
+let blue = CGColor(red:156/255.0,green:203/255.0,blue:1,alpha:1)
+c.setFillColor(ink)
+c.fill(CGRect(x:0,y:0,width:1024,height:1024))
+c.translateBy(x:512,y:512)
+c.scaleBy(x:8.6,y:-8.6)
+c.translateBy(x:-64,y:-64)
+c.setLineCap(.round)
+c.setStrokeColor(blue)
+c.setLineWidth(9)
+c.strokeEllipse(in:CGRect(x:16,y:16,width:80,height:80))
+c.setLineWidth(8)
+c.strokeLineSegments(between:[CGPoint(x:56,y:32),CGPoint(x:56,y:56),CGPoint(x:56,y:56),CGPoint(x:74,y:67.2)])
+c.fillEllipse(in:CGRect(x:59,y:59,width:54,height:54))
+c.setFillColor(CGColor(red:1,green:200/255.0,blue:87/255.0,alpha:1))
+c.fillEllipse(in:CGRect(x:64,y:64,width:44,height:44))
+c.setStrokeColor(ink)
+c.setLineWidth(3.6)
+c.addArc(center:CGPoint(x:86,y:86),radius:9.5,startAngle:0.75,endAngle:2 * .pi - 0.75,clockwise:false)
+c.strokePath()
+c.setLineWidth(3)
+c.strokeLineSegments(between:[CGPoint(x:75,y:83.5),CGPoint(x:88,y:83.5),CGPoint(x:75,y:88.5),CGPoint(x:86,y:88.5)])
+try NSBitmapImageRep(cgImage:c.makeImage()!).representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:dir+"/Icon.png"))
+let info = #"{"info":{"author":"xcode","version":1}}"#
+try info.write(toFile:"App/Assets.xcassets/Contents.json",atomically:true,encoding:.utf8)
+try #"{"images":[{"filename":"Icon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}"#.write(toFile:dir+"/Contents.json",atomically:true,encoding:.utf8)
